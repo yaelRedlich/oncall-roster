@@ -1,0 +1,36 @@
+# Local development stack.
+# For now: MongoDB only (server and client run with `npm run dev`).
+# The server and client services will be added in the DevOps step.
+#
+#   docker compose up -d      start
+#   docker compose ps         status (mongo should become "healthy")
+#   docker compose down       stop (data is kept in the volume)
+#   docker compose down -v    stop and delete the data
+
+services:
+  mongo:
+    image: mongo:8
+    container_name: oncall-mongo
+    # Run as a single-node replica set: MongoDB transactions require a replica set
+    command: ['--replSet', 'rs0', '--bind_ip_all', '--port', '27017']
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+    # The healthcheck also initializes the replica set the first time:
+    # if rs.status() fails (not initialized yet), it runs rs.initiate().
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] }).ok }"
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
