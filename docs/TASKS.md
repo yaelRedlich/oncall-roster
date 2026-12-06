@@ -49,12 +49,23 @@ Newest tasks go at the bottom of **Done**. Planned tasks are listed under **Next
   `server.ts` (connect, listen, graceful shutdown).
 - Verified: `npm install`, `npm run dev` — server starts and connects to MongoDB.
 
+### Task 6 — Models & seed
+- Mongoose models with types inferred from the schemas (`InferSchemaType`):
+  - `User` — email (unique), passwordHash (`select: false`), role.
+  - `TeamMember` — name, `jobTitle` (renamed from `role` to avoid confusion with the user's permission role),
+    email, phone, isActive (soft delete), shiftLock (`select: false`, for transactions). Index on `name`.
+  - `Shift` — memberId, start, end, createdBy. Indexes `{ memberId, start }` and `{ start, end }`.
+- Constants: `UserRole` / `USER_ROLES` and `ModelName` (used in `model()` and `ref`) — no magic strings.
+- `utils/password.ts` — `hashPassword` / `verifyPassword` (bcryptjs), shared by the seed and the upcoming login.
+- Seed (`npm run seed`): drops the database, recreates indexes, creates 2 users (admin, viewer),
+  8 team members and 33 shifts relative to the current hour — two members on call now, one later today,
+  and a rotation of two 12-hour shifts per day from 5 days ago to 10 days ahead, with no overlaps per member.
+- Verified: seed runs, `typecheck` and `lint` pass.
+
 ---
 
 ## Next
 
-- [ ] **Task 6 — Models & seed:** `User`, `TeamMember`, `Shift` schemas with indexes; seed script with users,
-      team members and shifts relative to the current time (one active now).
 - [ ] **Task 7 — Authentication:** login / logout / me, `requireAuth`, `requireRole`, rate limiting.
 - [ ] **Task 8 — Shifts API:** list (paginated, filters), current, range, create / update / delete with all
       validation rules and the transaction; unit tests.
