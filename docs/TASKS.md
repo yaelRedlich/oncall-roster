@@ -62,11 +62,27 @@ Newest tasks go at the bottom of **Done**. Planned tasks are listed under **Next
   and a rotation of two 12-hour shifts per day from 5 days ago to 10 days ahead, with no overlaps per member.
 - Verified: seed runs, `typecheck` and `lint` pass.
 
+### Task 7 — Authentication
+- Endpoints: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
+- Layers: routes → controller (zod parse) → service (rules) → **repository** (data access) → model.
+  - Added the repository layer: services never use Mongoose directly; repositories return plain DTOs.
+- JWT (HS256 pinned, payload validated with zod) in an `access_token` httpOnly, SameSite=Lax cookie;
+  `Secure` in production. Cookie options defined once (`utils/authCookie.ts`).
+- Same error for unknown email and wrong password; a bcrypt comparison always runs (dummy hash) so timing
+  does not reveal existing emails.
+- `requireAuth` (401) and `requireRole(...)` (403); `req.user` typed via `types/express.d.ts`.
+- Login rate limit: 10 failed attempts per IP per 15 minutes → `429`.
+- Validation moved from a generic middleware to controllers (`schema.parse`) — fully typed, works with Express 5.
+- Env: `JWT_EXPIRES_IN` → `JWT_EXPIRES_IN_HOURS` (number, used for both token and cookie).
+- Tests moved to `server/tests/` mirroring `src/`; build compiles `src/` only.
+- Unit tests (16): access token, password, `requireAuth` / `requireRole`, auth service with a mocked repository.
+- Manual scenarios A1–A10 documented in [`MANUAL_TESTS.md`](./MANUAL_TESTS.md).
+- Verified: `typecheck`, `lint`, `npm test` pass; manual scenarios pass.
+
 ---
 
 ## Next
 
-- [ ] **Task 7 — Authentication:** login / logout / me, `requireAuth`, `requireRole`, rate limiting.
 - [ ] **Task 8 — Shifts API:** list (paginated, filters), current, range, create / update / delete with all
       validation rules and the transaction; unit tests.
 - [ ] **Task 9 — Team members API:** paginated list, member with shifts.
