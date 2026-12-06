@@ -41,6 +41,12 @@ export class NotFoundError extends AppError {
   }
 }
 
+export class TooManyRequestsError extends AppError {
+  constructor(message = 'Too many requests, please try again later') {
+    super(429, 'TOO_MANY_REQUESTS', message);
+  }
+}
+
 export class ConflictError extends AppError {
   constructor(code: string, message: string, details?: unknown) {
     super(409, code, message, details);

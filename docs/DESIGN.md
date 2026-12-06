@@ -67,7 +67,9 @@ A `shared/` package (npm workspaces) may be revisited if duplication grows.
 
 ### 3.1 Approach
 - **Stateless JWT**, signed with HS256 using `JWT_SECRET`.
-- Token payload: `{ sub: userId, role }`, expiry `JWT_EXPIRES_IN` (default `8h`).
+- Token payload: `{ sub: userId, role }`, expiry `JWT_EXPIRES_IN_HOURS` (default `8`).
+- The algorithm is pinned to HS256 on both sign and verify; the payload is validated with zod after verification.
+- Cookie name: `access_token`.
 - Token is stored in an **httpOnly cookie** — never in `localStorage` — so page JavaScript (and any XSS) cannot read it.
 - No refresh tokens (out of scope). When the token expires, the user logs in again.
 
@@ -120,7 +122,7 @@ sequenceDiagram
     B->>S: PATCH /api/shifts/:id (cookie sent automatically)
     S->>S: requireAuth: verify JWT → req.user = {id, role}
     S->>S: requireRole('admin')
-    S->>S: validate → controller → service
+    S->>S: controller (zod parse) → service
     S-->>B: 200 / 4xx
 ```
 
@@ -270,11 +272,13 @@ HTTP request
    ▼
 routes        – URL + method → middleware chain + controller
    │
-middleware    – auth, role check, zod validation of body/params/query
+middleware    – auth, role check, rate limiting
    │
-controllers   – translate HTTP ↔ service call; no business logic
+controllers   – parse input with zod (typed), call the service, send the response; no business logic
    │
-services      – business rules, transactions; no knowledge of req/res
+services      – business rules, transactions; no knowledge of req/res or Mongoose queries
+   │
+repositories  – data access: named queries, return plain objects (DTOs), accept a session
    │
 models        – Mongoose schemas & indexes
    │
@@ -284,14 +288,21 @@ MongoDB
 **Rules**
 - Controllers never touch Mongoose directly.
 - Services never touch `req` / `res` — they receive plain typed input and throw typed errors.
-- This makes services unit-testable and lets the same logic be reused (e.g. by the seed script).
+- Services access data only through repositories; repositories contain no business rules.
+- Repositories return plain objects (via `.lean()`), so services do not depend on Mongoose documents.
+- Transactions are started in services (they decide what is atomic); repositories receive the `session`.
+- This makes services unit-testable with mocked repositories, without a database.
 
 ### 5.2 Folder structure
 
 ```
 server/src/
 ├── config/
-│   └── env.ts                    zod-validated environment (fails fast at startup)
+│   ├── env.ts                    zod-validated environment (fails fast at startup)
+│   └── auth.ts                   cookie name, token TTL, login rate limit
+├── constants/
+│   ├── roles.ts                  UserRole, USER_ROLES
+│   └── modelNames.ts             Mongoose model names
 ├── db/
 │   └── connect.ts                Mongoose connection + disconnect
 ├── routes/
@@ -309,6 +320,10 @@ server/src/
 │   ├── auth.service.ts
 │   ├── shift.service.ts
 │   └── teamMember.service.ts
+├── repositories/
+│   ├── user.repository.ts
+│   ├── teamMember.repository.ts
+│   └── shift.repository.ts
 ├── models/
 │   ├── user.model.ts
 │   ├── teamMember.model.ts
@@ -320,12 +335,19 @@ server/src/
 ├── middleware/
 │   ├── requireAuth.ts
 │   ├── requireRole.ts
-│   ├── validate.ts               validate({ body, params, query }) with zod
+│   ├── rateLimiters.ts           login rate limiter
 │   ├── errorHandler.ts           maps errors → uniform JSON + status
 │   └── notFound.ts
 ├── errors/
 │   └── AppError.ts               AppError + ValidationError, NotFoundError, ConflictError, ...
+├── types/
+│   ├── auth.ts                   AuthenticatedUser, UserDto
+│   └── express.d.ts              adds req.user
 ├── utils/
+│   ├── logger.ts
+│   ├── password.ts               hash / verify (bcryptjs)
+│   ├── accessToken.ts            sign / verify JWT
+│   ├── authCookie.ts             set / clear / read the auth cookie
 │   └── pagination.ts
 ├── app.ts                        builds the Express app (no listen) — used by tests
 ├── server.ts                     connects DB, listens, graceful shutdown
@@ -333,6 +355,10 @@ server/src/
     ├── index.ts                  seed runner (npm run seed)
     └── seedData.ts               users, team members and the shift plan
 ```
+
+**Validation:** controllers call `schema.parse(req.body | req.query | req.params)`. The parsed value is fully
+typed, and a `ZodError` is mapped to `400` by the error handler. This avoids a generic `validate()` middleware,
+which cannot type `req` and cannot reassign `req.query` in Express 5.
 
 Code is grouped **by layer** (routes / controllers / services / models), which makes the architecture visible at a
 glance and fits a project of this size. For a much larger codebase, grouping by feature (`modules/shifts/...`) would
@@ -465,7 +491,11 @@ Tooling: **vitest** (server and client), **mongodb-memory-server** (in-memory re
 | Level | What | Examples |
 |---|---|---|
 | Pure unit tests | Functions with no I/O | time rules (15-min granularity, max 24h, end > start), pagination math, zod schemas, overlap predicate |
-| Service tests | Services against an in-memory MongoDB | create shift → overlap rejected; past start rejected; ended shift locked; active shift: only end may be shortened; concurrent creates for the same member → exactly one succeeds |
+| Service tests | Services with mocked repositories (no database) | login: valid / wrong password / unknown email; create shift → overlap rejected; past start rejected; ended shift locked; active shift: only end may be shortened |
+| Integration tests | Shift repository + transaction against an in-memory MongoDB replica set | concurrent creates for the same member → exactly one succeeds |
 | Auth unit tests | Middleware with mocked `req`/`res` | missing/invalid/expired token → 401; wrong role → 403 |
+
+Tests live in `server/tests/`, mirroring the structure of `src/` (e.g. `tests/utils/accessToken.test.ts`).
+The build (`tsconfig.build.json`) compiles `src/` only.
 
 Run with `npm test` in `server/`.

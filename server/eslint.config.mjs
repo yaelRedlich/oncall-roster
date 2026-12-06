@@ -23,8 +23,8 @@ export default tseslint.config(
     },
   },
 
-  // This config file itself is plain JS, outside the TS project
-  { files: ['eslint.config.mjs'], ...tseslint.configs.disableTypeChecked },
+  // Config files are plain JS, outside the TS project
+  { files: ['**/*.mjs'], ...tseslint.configs.disableTypeChecked },
 
   // Must be last: turns off rules that conflict with Prettier formatting
   prettier,

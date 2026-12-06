@@ -155,7 +155,7 @@ They are **separate entities**:
 | Active shift (started, not ended) | Only the end time may be shortened, or the shift deleted. Start cannot be moved |
 | Ended shift | Locked — cannot be edited or deleted |
 
-All request bodies, params, and query strings are validated with zod.
+All request bodies, params, and query strings are validated with zod (in the controllers).
 
 ---
 
@@ -268,7 +268,7 @@ Run with `npm run seed`. It creates:
 | `PORT` | `4000` |
 | `MONGO_URI` | `mongodb://localhost:27017/oncall?replicaSet=rs0` |
 | `JWT_SECRET` | long random string |
-| `JWT_EXPIRES_IN` | `8h` |
+| `JWT_EXPIRES_IN_HOURS` | `8` |
 | `CLIENT_ORIGIN` | `http://localhost:5173` |
 | `NODE_ENV` | `development` |
 
