@@ -63,7 +63,7 @@ concurrent requests — is handled explicitly with transactions (see §7).
 3. **Shifts table** (paginated)
    - Sorted by start time, nearest first.
    - Filters: *upcoming / all*, and by team member.
-   - Columns: team member, role, contact (phone/email), start, end, actions (edit/delete).
+   - Columns: team member, job title, contact (phone/email), start, end, actions (edit/delete).
 4. **Team members list** (paginated) — read-only in the core scope.
 5. **Add / Edit shift form** — team member, start date+time, end date+time.
 
@@ -108,7 +108,7 @@ They are **separate entities**:
 | Field | Type | Notes |
 |---|---|---|
 | `name` | string | required |
-| `role` | string | job role, e.g. "Backend Engineer" |
+| `jobTitle` | string | e.g. "Backend Engineer" (named `jobTitle` to avoid confusion with the user's permission `role`) |
 | `email` | string | |
 | `phone` | string | |
 | `isActive` | boolean | default `true` |

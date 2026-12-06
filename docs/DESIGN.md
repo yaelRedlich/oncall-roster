@@ -157,7 +157,7 @@ erDiagram
     TEAM_MEMBERS {
         ObjectId _id
         string name
-        string role
+        string jobTitle
         string email
         string phone
         boolean isActive
@@ -182,6 +182,7 @@ limits and make cross-member queries awkward.
 | Collection | Index | Used by |
 |---|---|---|
 | `users` | `{ email: 1 }` unique | login |
+| `teamMembers` | `{ name: 1 }` | team members list (sorted by name) |
 | `shifts` | `{ memberId: 1, start: 1 }` | overlap check, member's shifts |
 | `shifts` | `{ start: 1, end: 1 }` | paginated list, "on-call now", range queries |
 
@@ -328,7 +329,9 @@ server/src/
 │   └── pagination.ts
 ├── app.ts                        builds the Express app (no listen) — used by tests
 ├── server.ts                     connects DB, listens, graceful shutdown
-└── seed.ts                       seed script
+└── seed/
+    ├── index.ts                  seed runner (npm run seed)
+    └── seedData.ts               users, team members and the shift plan
 ```
 
 Code is grouped **by layer** (routes / controllers / services / models), which makes the architecture visible at a
