@@ -414,6 +414,8 @@ be worth considering.
   sends cookies, parses JSON.
 - Non-2xx responses become an `ApiError` (`status`, `code`, `message`, `details`) parsed from the server's uniform
   error shape; network failures become `ApiError` with code `NETWORK_ERROR`.
+- Every request has a 15 s timeout (`ApiError` with code `TIMEOUT`) and accepts an `AbortSignal`: query functions pass
+  TanStack Query's signal, so a request whose result is no longer needed (page or filter changed) is cancelled.
 - Endpoint paths live in one constant, `ApiEndpoint` (`src/api/endpoints.ts`); feature `api.ts` files never
   hard-code a path.
 
@@ -428,6 +430,9 @@ be worth considering.
 | `['shifts', 'range', from, to]` | `GET /api/shifts/range` | "Later today" |
 | `['shifts', 'list', { page, limit, scope, memberId }]` | `GET /api/shifts` | shifts table |
 | `['teamMembers', { page, limit }]` | `GET /api/team-members` | team members grid, member select in the form |
+
+Keys are built by one factory per feature (`shiftKeys`, `teamMemberKeys` in `queryKeys.ts`), so invalidating
+`shiftKeys.all` reaches every shifts query. Paged queries keep the previous page on screen while the next one loads.
 
 - After a shift is created, updated or deleted: invalidate `['shifts']` **and** `['teamMembers']`
   (next shift and counts change).
@@ -457,7 +462,8 @@ green = on call now, blue = upcoming, grey = ended).
 
 Paths come from the `RoutePath` constant (`src/constants/routes.ts`), never string literals.
 
-**Board URL state** (`useSearchParams`, via one hook `useBoardSearchParams`):
+**Board URL state** (`useSearchParams`, via one hook `pages/useBoardSearchParams`, which passes values and setters
+to the tabs as props so features do not depend on routing):
 `tab=shifts|team`, `scope=upcoming|all`, `member=<id>`, `page=<n>`. Defaults are omitted from the URL.
 Changing a filter resets `page` to 1.
 
@@ -507,6 +513,7 @@ client/src/
 ├── api/
 │   ├── httpClient.ts            fetch wrapper + ApiError
 │   ├── endpoints.ts             ApiEndpoint: all server paths
+│   ├── types.ts                 Paginated, PageInfo, DataResponse, ISO date parsing
 │   └── queryClient.ts           QueryClient defaults + global 401 handling
 ├── features/                    one folder per feature, each organised the same way:
 │   │                              api.ts · types.ts · hooks/ · components/ (+ context/ where needed)
@@ -520,22 +527,24 @@ client/src/
 │   │   ├── api.ts               endpoint functions (+ date conversion)
 │   │   ├── types.ts             Shift, ShiftScope, payloads
 │   │   ├── shiftStatus.ts       getShiftStatus
+│   │   ├── queryKeys.ts         shiftKeys
 │   │   ├── hooks/               useShiftsList, useCurrentShifts, useTodayShifts, useCreateShift, ...
-│   │   └── components/          OnCallNow, LaterToday, ShiftsTab, ShiftsTable, ShiftFilters,
+│   │   └── components/          OnCallNow, OnCallCard, LaterToday, ShiftsTab, ShiftsTable, ShiftFilters,
 │   │                            StatusBadge, ShiftFormModal, DeleteShiftModal
 │   └── teamMembers/
-│       ├── api.ts · types.ts
+│       ├── api.ts · types.ts · queryKeys.ts
 │       ├── hooks/               useTeamMembers
-│       └── components/          TeamMembersTab, TeamMemberCard
+│       └── components/          MemberIdentity, ContactLinks, TeamMembersTab, TeamMemberCard
 ├── pages/
-│   └── BoardPage.tsx            header + on-call section + tabs
+│   ├── BoardPage.tsx            header + on-call section + tabs
+│   └── useBoardSearchParams.ts  typed URL state (tab, scope, member, page)
 ├── constants/
-│   └── routes.ts                RoutePath: client page routes
-├── components/                  shared UI: AppHeader, InitialsAvatar, ErrorState, EmptyState, PageLoader
+│   ├── routes.ts                RoutePath: client page routes
+│   └── pagination.ts            PAGE_SIZE (10), MAX_PAGE_SIZE (100)
+├── components/                  shared UI: AppHeader, ErrorState, EmptyState, PaginationFooter, PageLoader
 └── lib/
     ├── dates.ts                 formatting, duration, defaults, local day range
-    ├── notifications.ts         showError(ApiError) / showSuccess
-    └── useBoardSearchParams.ts  typed URL state
+    └── notifications.ts         showError(ApiError) / showSuccess
 ```
 
 ### 7.7 Testing (focused)
