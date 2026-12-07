@@ -165,14 +165,23 @@ Newest tasks go at the bottom of **Done**. Planned tasks are listed under **Next
 - Shared `lib/useClampPage` moves a page past the end to the last page in both tabs.
 - Verified: `tsc --noEmit` passes; Prettier applied.
 
+### Task 11b — DevOps (client)
+- `client/Dockerfile`: multi-stage — Vite build (type-check included), then unprivileged nginx (non-root, port 8080).
+- `client/nginx.conf`: serves the build, proxies `/api` to the server container (one origin, cookies work), long cache
+  for hashed assets, SPA fallback to `index.html` for client routes.
+- `docker-compose.yml`: `client` service on port 8080, starts after the server is healthy.
+- CI: client job (format check, lint, build) and a client image build.
+- Verified: `docker compose up --build` — all services healthy; login and board work on http://localhost:8080.
+
+### Task 12 — README
+- Root `README.md`: quick start with Docker from a clean clone, demo accounts, features and shift rules, development
+  setup, configuration, tests and CI, API table, project structure and design notes.
+
 ---
 
 ## Next
 
 - [ ] **Task 10e — Client tests:** focused tests for httpClient, shift status and key components.
-- [ ] **Task 11b — DevOps (client):** client Dockerfile (build + nginx serving the app and proxying `/api`),
-      add the client to docker-compose and CI.
-- [ ] **Task 12 — README:** setup from a clean clone, seed credentials, design notes.
 
 ## If time allows
 
