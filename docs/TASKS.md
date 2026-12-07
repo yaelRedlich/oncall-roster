@@ -76,7 +76,7 @@ Newest tasks go at the bottom of **Done**. Planned tasks are listed under **Next
 - Env: `JWT_EXPIRES_IN` → `JWT_EXPIRES_IN_HOURS` (number, used for both token and cookie).
 - Tests moved to `server/tests/` mirroring `src/`; build compiles `src/` only.
 - Unit tests (16): access token, password, `requireAuth` / `requireRole`, auth service with a mocked repository.
-- Manual scenarios A1–A10 documented in [`MANUAL_TESTS.md`](./MANUAL_TESTS.md).
+- Manual scenarios A1–A10 documented in [`API_TESTS.md`](./API_TESTS.md) (later automated as API tests).
 - Verified: `typecheck`, `lint`, `npm test` pass; manual scenarios pass.
 
 ---
