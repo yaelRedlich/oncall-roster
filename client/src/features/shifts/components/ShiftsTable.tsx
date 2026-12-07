@@ -1,4 +1,4 @@
-import { Button, Stack, Table, Text, VisuallyHidden } from '@mantine/core';
+import { Button, Group, Stack, Table, Text, VisuallyHidden } from '@mantine/core';
 import { formatDuration, formatShortDate, formatTimeRange } from '../../../lib/dates';
 import { ContactLinks } from '../../teamMembers/components/ContactLinks';
 import { MemberIdentity } from '../../teamMembers/components/MemberIdentity';
@@ -8,13 +8,18 @@ import { StatusBadge } from './StatusBadge';
 
 const COLUMNS = ['Team member', 'Contact', 'When', 'Status'];
 
+export interface ShiftActions {
+  onEdit: (shift: Shift) => void;
+  onDelete: (shift: Shift) => void;
+}
+
 interface ShiftsTableProps {
   shifts: Shift[];
   /** Shows the actions column; passed for admins only. */
-  onDelete?: (shift: Shift) => void;
+  actions?: ShiftActions;
 }
 
-export function ShiftsTable({ shifts, onDelete }: ShiftsTableProps) {
+export function ShiftsTable({ shifts, actions }: ShiftsTableProps) {
   const now = new Date();
 
   return (
@@ -27,7 +32,7 @@ export function ShiftsTable({ shifts, onDelete }: ShiftsTableProps) {
                 {column}
               </Table.Th>
             ))}
-            {onDelete && (
+            {actions && (
               <Table.Th>
                 <VisuallyHidden>Actions</VisuallyHidden>
               </Table.Th>
@@ -60,17 +65,22 @@ export function ShiftsTable({ shifts, onDelete }: ShiftsTableProps) {
                 <Table.Td>
                   <StatusBadge status={status} />
                 </Table.Td>
-                {onDelete && (
-                  <Table.Td ta="right">
+                {actions && (
+                  <Table.Td>
                     {status !== ShiftStatus.Ended && (
-                      <Button
-                        variant="subtle"
-                        color="red"
-                        size="xs"
-                        onClick={() => onDelete(shift)}
-                      >
-                        Delete
-                      </Button>
+                      <Group gap="xs" justify="flex-end" wrap="nowrap">
+                        <Button variant="subtle" size="xs" onClick={() => actions.onEdit(shift)}>
+                          Edit
+                        </Button>
+                        <Button
+                          variant="subtle"
+                          color="red"
+                          size="xs"
+                          onClick={() => actions.onDelete(shift)}
+                        >
+                          Delete
+                        </Button>
+                      </Group>
                     )}
                   </Table.Td>
                 )}

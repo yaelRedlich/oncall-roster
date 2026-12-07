@@ -5,35 +5,65 @@ import { showError, showSuccess } from '../../../lib/notifications';
 import { useTeamMemberOptions } from '../../teamMembers/hooks/useTeamMemberOptions';
 import { useCreateShift } from '../hooks/useCreateShift';
 import { useShiftForm } from '../hooks/useShiftForm';
-import type { ShiftInput } from '../types';
+import { useUpdateShift } from '../hooks/useUpdateShift';
+import type { Shift, ShiftInput } from '../types';
+
+const TEXTS = {
+  add: {
+    title: 'Add shift',
+    submit: 'Add shift',
+    success: 'Shift created',
+    error: 'Could not create the shift',
+  },
+  edit: {
+    title: 'Edit shift',
+    submit: 'Save',
+    success: 'Shift updated',
+    error: 'Could not update the shift',
+  },
+} as const;
 
 interface ShiftFormModalProps {
   opened: boolean;
+  /** The shift to edit; without it the modal adds a new shift. */
+  shift?: Shift;
   onClose: () => void;
 }
 
-export function ShiftFormModal({ opened, onClose }: ShiftFormModalProps) {
+export function ShiftFormModal({ opened, shift, onClose }: ShiftFormModalProps) {
+  const texts = shift ? TEXTS.edit : TEXTS.add;
+
   return (
-    <Modal opened={opened} onClose={onClose} title="Add shift" centered>
-      <ShiftForm onDone={onClose} />
+    <Modal opened={opened} onClose={onClose} title={texts.title} centered>
+      <ShiftForm shift={shift} texts={texts} onDone={onClose} />
     </Modal>
   );
 }
 
-/** Mounted each time the modal opens, so the form always starts from fresh defaults. */
-function ShiftForm({ onDone }: { onDone: () => void }) {
-  const { form, duration } = useShiftForm();
+interface ShiftFormProps {
+  shift?: Shift;
+  texts: (typeof TEXTS)[keyof typeof TEXTS];
+  onDone: () => void;
+}
+
+/** Mounted each time the modal opens, so the form always starts from fresh values. */
+function ShiftForm({ shift, texts, onDone }: ShiftFormProps) {
+  const { form, duration } = useShiftForm(shift);
   const createShift = useCreateShift();
+  const updateShift = useUpdateShift();
   const { options: memberOptions, isError: membersFailed } = useTeamMemberOptions();
 
   function handleSubmit(input: ShiftInput) {
-    createShift.mutate(input, {
+    const callbacks = {
       onSuccess: () => {
-        showSuccess('Shift created');
+        showSuccess(texts.success);
         onDone();
       },
-      onError: (error) => showError(error, 'Could not create the shift'),
-    });
+      onError: (error: Error) => showError(error, texts.error),
+    };
+
+    if (shift) updateShift.mutate({ shiftId: shift.id, input }, callbacks);
+    else createShift.mutate(input, callbacks);
   }
 
   return (
@@ -68,8 +98,8 @@ function ShiftForm({ onDone }: { onDone: () => void }) {
           <Button variant="default" onClick={onDone}>
             Cancel
           </Button>
-          <Button type="submit" loading={createShift.isPending}>
-            Add shift
+          <Button type="submit" loading={createShift.isPending || updateShift.isPending}>
+            {texts.submit}
           </Button>
         </Group>
       </Stack>

@@ -145,13 +145,33 @@ Newest tasks go at the bottom of **Done**. Planned tasks are listed under **Next
 - Loading, empty and error states (with "Try again") in every section.
 - Verified: `tsc --noEmit` passes; Prettier applied.
 
+### Task 10c — Client shift form (add, edit, delete)
+- Admin only; viewers see no actions. Ended shifts show no Edit / Delete (the server locks them).
+- **Delete:** confirmation modal → `DELETE /shifts/:id` (`useDeleteShift`).
+- **Add / Edit:** one `ShiftFormModal` (team member, start, end); edit prefills the shift. `POST /shifts` /
+  `PATCH /shifts/:id` (`useCreateShift`, `useUpdateShift`).
+- Form rules in `shiftForm.ts` (pure): defaults (next whole hour, 8 h), required fields, end after start, conversion
+  from picker strings to `Date`, live duration. `useShiftForm` wires them to `@mantine/form`.
+- Every other rule (past start, max 7 days, overlap, active / ended) is enforced by the server and shown as a toast.
+- After any change `invalidateShiftData` refreshes all shift queries and team members.
+- Shared `useTeamMemberOptions` feeds both the member filter and the form.
+- Verified: `tsc --noEmit` passes; Prettier applied.
+
 ---
 
 ## Next
 
-- [ ] **Task 10c — Client shift form:** add, edit and delete shifts.
 - [ ] **Task 10d — Client team members:** member cards with next shift and "See all".
 - [ ] **Task 10e — Client tests:** focused tests for httpClient, shift status and key components.
 - [ ] **Task 11b — DevOps (client):** client Dockerfile (build + nginx serving the app and proxying `/api`),
       add the client to docker-compose and CI.
 - [ ] **Task 12 — README:** setup from a clean clone, seed credentials, design notes.
+
+## If time allows
+
+- [ ] **Allow extending a shift in progress:** today the server rejects moving its end later
+      ("can only be moved earlier"), which blocks a real case (someone stays on call longer). Change: in
+      `server/src/services/shiftRules.ts` remove the `next.end > existing.end` check (keep member and start locked, end
+      must stay in the future); update the rule's tests, `DESIGN.md` and `API_TESTS.md`.
+- [ ] **Shift form hints for a shift in progress:** disable member and start in the form and explain the rule under
+      the end field, instead of learning it from the server's error.

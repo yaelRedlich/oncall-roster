@@ -56,6 +56,14 @@ export async function createShift(input: ShiftInput): Promise<Shift> {
   return toShift(data);
 }
 
+export async function updateShift(shiftId: string, input: ShiftInput): Promise<Shift> {
+  const { data } = await httpClient<DataResponse<ShiftResponse>>(ApiEndpoint.shifts.byId(shiftId), {
+    method: 'PATCH',
+    body: toRequestBody(input),
+  });
+  return toShift(data);
+}
+
 export async function deleteShift(shiftId: string): Promise<void> {
   await httpClient<void>(ApiEndpoint.shifts.byId(shiftId), { method: 'DELETE' });
 }

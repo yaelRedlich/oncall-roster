@@ -5,7 +5,7 @@ import {
   getNextWholeHour,
   toPickerValue,
 } from '../../lib/dates';
-import type { ShiftInput } from './types';
+import type { Shift, ShiftInput } from './types';
 
 const DEFAULT_SHIFT_HOURS = 8;
 
@@ -24,6 +24,11 @@ export function getDefaultFormValues(now: Date): ShiftFormValues {
     start: toPickerValue(start),
     end: toPickerValue(addHours(start, DEFAULT_SHIFT_HOURS)),
   };
+}
+
+/** Editing starts from the shift's current values. */
+export function shiftToFormValues({ member, start, end }: Shift): ShiftFormValues {
+  return { memberId: member.id, start: toPickerValue(start), end: toPickerValue(end) };
 }
 
 function isEndAfterStart(start: string, end: string): boolean {

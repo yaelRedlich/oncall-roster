@@ -1,5 +1,4 @@
 import { Box, Button, Center, Group, Loader } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorState } from '../../../components/ErrorState';
@@ -11,7 +10,7 @@ import { ShiftScope, type Shift } from '../types';
 import { DeleteShiftModal } from './DeleteShiftModal';
 import { ShiftFilters } from './ShiftFilters';
 import { ShiftFormModal } from './ShiftFormModal';
-import { ShiftsTable } from './ShiftsTable';
+import { ShiftsTable, type ShiftActions } from './ShiftsTable';
 
 const EMPTY_MESSAGES: Record<ShiftScope, string> = {
   [ShiftScope.Upcoming]: 'No upcoming shifts',
@@ -37,7 +36,14 @@ export function ShiftsTab({
 }: ShiftsTabProps) {
   const { isAdmin } = useAuth();
   const [shiftToDelete, setShiftToDelete] = useState<Shift | null>(null);
-  const [isFormOpen, form] = useDisclosure(false);
+  // Without a shift the form adds one. The shift is kept while the modal closes, so its title does not change.
+  const [shiftForm, setShiftForm] = useState<{ opened: boolean; shift?: Shift }>({ opened: false });
+  const openShiftForm = (shift?: Shift) => setShiftForm({ opened: true, shift });
+  const closeShiftForm = () => setShiftForm((current) => ({ ...current, opened: false }));
+
+  const actions: ShiftActions | undefined = isAdmin
+    ? { onEdit: openShiftForm, onDelete: setShiftToDelete }
+    : undefined;
   const { data, isPending, isError, error, refetch, isPlaceholderData } = useShiftsList({
     page,
     limit: PAGE_SIZE,
@@ -70,7 +76,7 @@ export function ShiftsTab({
 
     return (
       <Box opacity={isPlaceholderData ? 0.6 : 1}>
-        <ShiftsTable shifts={data.data} onDelete={isAdmin ? setShiftToDelete : undefined} />
+        <ShiftsTable shifts={data.data} actions={actions} />
         <PaginationFooter pageInfo={data.pagination} onPageChange={onPageChange} />
       </Box>
     );
@@ -85,11 +91,11 @@ export function ShiftsTab({
           onScopeChange={onScopeChange}
           onMemberChange={onMemberChange}
         />
-        {isAdmin && <Button onClick={form.open}>Add shift</Button>}
+        {isAdmin && <Button onClick={() => openShiftForm()}>Add shift</Button>}
       </Group>
       {renderContent()}
       <DeleteShiftModal shift={shiftToDelete} onClose={() => setShiftToDelete(null)} />
-      <ShiftFormModal opened={isFormOpen} onClose={form.close} />
+      <ShiftFormModal opened={shiftForm.opened} shift={shiftForm.shift} onClose={closeShiftForm} />
     </>
   );
 }
