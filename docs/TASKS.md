@@ -108,10 +108,24 @@ Newest tasks go at the bottom of **Done**. Planned tasks are listed under **Next
 - API tests T1–T6 (active only, sorting, pagination, next shift in progress / upcoming / none, counts, access).
 - Verified: `typecheck`, `lint`, `npm test` pass (11 files, 88 tests).
 
+### Task 11 — DevOps (server)
+- `server/Dockerfile`: multi-stage — build stage compiles TypeScript; runtime stage has production dependencies
+  and `dist/` only, runs as the non-root `node` user. `.dockerignore` keeps `node_modules`, tests and `.env` out.
+- `docker-compose.yml`: `mongo` (replica set, healthcheck) → `seed` (one-off, on every `up`, so data is always
+  relative to now) → `server` (port 4000, healthcheck on `/health`). Shared server settings via a YAML anchor.
+- Development-only `JWT_SECRET` default so `docker compose up` works with no setup; overrides via a root `.env`
+  (`.env.example`). New `COOKIE_SECURE` setting (false for the local HTTP stack, true by default in production).
+- `npm run seed:prod` runs the compiled seed; Prettier scripts use the root `.prettierignore`.
+- `.github/workflows/ci.yml`: format check, lint, typecheck, tests, build, then a Docker image build — on every
+  push and pull request.
+- Verified: `docker compose up --build` — mongo healthy, seed exited 0, server healthy; API works against the
+  containerized stack.
+
 ---
 
 ## Next
 
 - [ ] **Task 10 — Client:** Vite + React + Mantine; login page, board, shifts table, shift form, team members.
-- [ ] **Task 11 — DevOps:** Dockerfiles, full docker-compose, GitHub Actions CI.
+- [ ] **Task 11b — DevOps (client):** client Dockerfile (build + nginx serving the app and proxying `/api`),
+      add the client to docker-compose and CI.
 - [ ] **Task 12 — README:** setup from a clean clone, seed credentials, design notes.
