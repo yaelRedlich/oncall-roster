@@ -1,11 +1,17 @@
 import dayjs from 'dayjs';
 
+export interface DateRange {
+  from: Date;
+  to: Date;
+}
+
 const TIME_FORMAT = 'HH:mm';
 const DAY_AND_TIME_FORMAT = 'ddd HH:mm';
 const LONG_DATE_TIME_FORMAT = 'dddd, D MMMM · HH:mm';
 
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
+const HOURS_PER_DAY = 24;
 
 export function formatLongDateTime(date: Date): string {
   return dayjs(date).format(LONG_DATE_TIME_FORMAT);
@@ -16,6 +22,13 @@ export function formatTimeOnDay(date: Date, reference: Date): string {
   return dayjs(date).format(
     dayjs(date).isSame(reference, 'day') ? TIME_FORMAT : DAY_AND_TIME_FORMAT,
   );
+}
+
+/** "09:00 – 17:00"; shifts of a day or longer show the weekday: "Mon 08:00 – Fri 18:00". */
+export function formatTimeRange(start: Date, end: Date): string {
+  const format =
+    dayjs(end).diff(start, 'hour', true) < HOURS_PER_DAY ? TIME_FORMAT : DAY_AND_TIME_FORMAT;
+  return `${dayjs(start).format(format)} – ${dayjs(end).format(format)}`;
 }
 
 /** "4d 10h", "8h", "2h 30m", "45m". */
@@ -30,4 +43,9 @@ export function formatDuration(from: Date, to: Date): string {
   if (hours > 0) parts.push(`${hours}h`);
   if (minutes > 0 || parts.length === 0) parts.push(`${minutes}m`);
   return parts.join(' ');
+}
+
+/** Start and end of the local calendar day that contains `date`. */
+export function getLocalDayRange(date: Date): DateRange {
+  return { from: dayjs(date).startOf('day').toDate(), to: dayjs(date).endOf('day').toDate() };
 }

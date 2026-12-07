@@ -3,6 +3,7 @@ import { EmptyState } from '../../../components/EmptyState';
 import { ErrorState } from '../../../components/ErrorState';
 import { formatLongDateTime } from '../../../lib/dates';
 import { useCurrentShifts } from '../hooks/useCurrentShifts';
+import { LaterToday } from './LaterToday';
 import { OnCallCard } from './OnCallCard';
 
 const TITLE_ID = 'on-call-now-title';
@@ -50,6 +51,7 @@ export function OnCallNow() {
       {isError && <ErrorState error={error} onRetry={() => void refetch()} />}
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
         {renderCards()}
+        <LaterToday />
       </SimpleGrid>
     </Stack>
   );
