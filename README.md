@@ -71,8 +71,8 @@ There is no sign-up; users are created by the seed script.
 - A new shift cannot start in the past.
 - A team member cannot have overlapping shifts. The check runs in a MongoDB transaction, so two concurrent requests
   cannot both create overlapping shifts.
-- **Upcoming** shifts can be changed freely; a shift **in progress** can only have its end moved earlier; **ended**
-  shifts are locked (cannot be edited or deleted).
+- **Upcoming** shifts can be changed freely; for a shift **in progress** only the end can change (earlier or later,
+  but still in the future); **ended** shifts are locked (cannot be edited or deleted).
 - Times are stored in UTC; "now" always comes from the server clock.
 
 ---
@@ -131,6 +131,7 @@ npm run lint
 npm run typecheck
 
 cd ../client
+npm test            # vitest + React Testing Library (helpers, HTTP client, shifts table)
 npm run lint
 npm run build       # type-check + production build
 ```
@@ -139,7 +140,7 @@ Server tests use **mongodb-memory-server** (an in-memory replica set), so they n
 run downloads a MongoDB binary.
 
 **CI** (`.github/workflows/ci.yml`) runs on every push and pull request: format check, lint, type check, tests and
-build for the server; format check, lint and build for the client; and a Docker image build for both.
+build for the server; format check, tests, lint and build for the client; and a Docker image build for both.
 
 ---
 
