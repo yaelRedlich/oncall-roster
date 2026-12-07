@@ -96,11 +96,22 @@ Newest tasks go at the bottom of **Done**. Planned tasks are listed under **Next
   [`API_TESTS.md`](./API_TESTS.md), replacing the manual Postman checklist.
 - Verified: `typecheck`, `lint`, `npm test` pass.
 
+### Task 9 — Team members API
+- `GET /api/team-members`: active members sorted by name, paginated; each with `nextShift` (in progress, else
+  earliest upcoming, else `null`) and `upcomingShiftCount`, so the client can show "See all (N)" linking to
+  `GET /api/shifts?memberId=…&scope=upcoming`.
+- Built in the service from two bounded, indexed queries: a page of members, then one aggregation over shifts for
+  exactly those members (`$sort` + `$group` with `$first` and `$sum`). Each repository queries only its own collection.
+- `GET /api/team-members/:id` dropped — a member's shifts come from the shifts list filtered by `memberId`.
+- Removed duplication: one `toTeamMemberSummary` mapping, reused by the shifts repository; team member types
+  moved to `types/teamMember.ts`.
+- API tests T1–T6 (active only, sorting, pagination, next shift in progress / upcoming / none, counts, access).
+- Verified: `typecheck`, `lint`, `npm test` pass (11 files, 88 tests).
+
 ---
 
 ## Next
 
-- [ ] **Task 9 — Team members API:** paginated list, member with shifts.
 - [ ] **Task 10 — Client:** Vite + React + Mantine; login page, board, shifts table, shift form, team members.
 - [ ] **Task 11 — DevOps:** Dockerfiles, full docker-compose, GitHub Actions CI.
 - [ ] **Task 12 — README:** setup from a clean clone, seed credentials, design notes.

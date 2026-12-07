@@ -8,6 +8,7 @@ against a temporary in-memory MongoDB replica set. Run them with `npm test` in `
 | `server/tests/api/auth.api.test.ts` | A1–A8, A10 |
 | `server/tests/api/loginRateLimit.api.test.ts` | A9 (separate file: the limiter counts per process) |
 | `server/tests/api/shifts.api.test.ts` | S1–S11 and extra edge cases |
+| `server/tests/api/teamMembers.api.test.ts` | T1–T6 |
 
 The same scenarios can be checked manually in Postman against `http://localhost:4000` after
 `docker compose up -d`, `npm run seed` and `npm run dev`. Postman keeps the auth cookie per domain.
@@ -51,3 +52,14 @@ unknown member → `404`; invalid shift id → `400`; unknown shift → `404`.
 
 Concurrency (`server/tests/integration/shiftConcurrency.test.ts`): 5 simultaneous overlapping requests for the
 same member → exactly one succeeds.
+
+## Team members
+
+| # | Scenario | Request | Expected |
+|---|---|---|---|
+| T1 | List | `GET /api/team-members?limit=2` (3 active, 1 inactive) | `200`, active only, sorted by name, `pagination.total = 3` |
+| T2 | Next shift = in progress | member on call now + 1 future shift | `nextShift` is the current shift, `upcomingShiftCount = 2` |
+| T3 | Next shift = earliest upcoming | 1 past + 2 future shifts | `nextShift` is the earliest future shift, `upcomingShiftCount = 2` |
+| T4 | No next shift | member with only past shifts | `nextShift: null`, `upcomingShiftCount = 0` |
+| T5 | Viewer | `GET /api/team-members` as viewer | `200` |
+| T6 | No login | `GET /api/team-members` | `401` |

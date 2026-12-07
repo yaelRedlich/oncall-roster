@@ -345,7 +345,8 @@ server/src/
 │   └── AppError.ts               AppError + ValidationError, NotFoundError, ConflictError, ...
 ├── types/
 │   ├── auth.ts                   AuthenticatedUser, UserDto
-│   ├── shift.ts                  ShiftDto, ShiftRecord, TeamMemberSummary
+│   ├── shift.ts                  ShiftDto, ShiftRecord, ShiftTimes
+│   ├── teamMember.ts             TeamMemberSummary, TeamMemberDto, NextShift
 │   └── express.d.ts              adds req.user
 ├── utils/
 │   ├── logger.ts
@@ -363,6 +364,10 @@ server/src/
 **Business rules** for shifts live in `services/shiftRules.ts` as pure functions that receive `now`.
 They have no I/O, so every rule is unit-tested directly; the service only orchestrates
 (rules → transaction → repositories).
+
+**Composing data from two collections:** the team members list is built in the service from two bounded,
+indexed queries — one page of members, then the next shift for exactly those members (one aggregation,
+`$group` by member). Each repository queries only its own collection.
 
 **Validation:** controllers call `schema.parse(req.body | req.query | req.params)`. The parsed value is fully
 typed, and a `ZodError` is mapped to `400` by the error handler. This avoids a generic `validate()` middleware,

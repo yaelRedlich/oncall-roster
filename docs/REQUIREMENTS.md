@@ -172,8 +172,10 @@ All request bodies, params, and query strings are validated with zod (in the con
 | POST | `/api/shifts` | Create shift | admin |
 | PATCH | `/api/shifts/:id` | Update shift | admin |
 | DELETE | `/api/shifts/:id` | Delete shift | admin |
-| GET | `/api/team-members` | Paginated list | authenticated |
-| GET | `/api/team-members/:id` | Member + their shifts | authenticated |
+| GET | `/api/team-members` | Active members, sorted by name, paginated; each with `nextShift` (in progress, else next upcoming, else `null`) and `upcomingShiftCount` (shifts not ended yet) | authenticated |
+
+A separate `GET /api/team-members/:id` is not needed: a member's shifts are `GET /api/shifts?memberId=…`.
+The client shows the next shift per member with a "See all (N)" link to the shifts table filtered by that member.
 | GET | `/health` | Server + DB connectivity | public |
 
 ### Pagination response shape
