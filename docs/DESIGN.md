@@ -188,17 +188,17 @@ limits and make cross-member queries awkward.
 | `shifts` | `{ memberId: 1, start: 1 }` | overlap check, member's shifts |
 | `shifts` | `{ start: 1, end: 1 }` | paginated list, "on-call now", range queries |
 
-**Bounded scans using the 24-hour rule.** Every time-range query (`start < X && end > Y`) would otherwise
-scan *all* past shifts, because every past shift satisfies `start < X`. Since a shift is at most 24 hours long,
-any shift that started more than 24h before `Y` must have ended before `Y`. So every such query also adds
-`start > Y - 24h`, which keeps the index scan small no matter how much history accumulates:
+**Bounded scans using the maximum shift length (`MAX` = 7 days).** Every time-range query (`start < X && end > Y`)
+would otherwise scan *all* past shifts, because every past shift satisfies `start < X`. Since a shift is at most `MAX`
+long, any shift that started more than `MAX` before `Y` must have ended before `Y`. So every such query also adds
+`start > Y - MAX`, which keeps the index scan bounded no matter how much history accumulates:
 
 | Query | Filter |
 |---|---|
-| Overlap check | `memberId = M`, `start ∈ (newStart − 24h, newEnd)`, `end > newStart` |
-| On-call now | `start ∈ (now − 24h, now]`, `end > now` |
-| Range ("today") | `start ∈ (from − 24h, to)`, `end > from` |
-| Upcoming | `end > now` → `start > now − 24h` |
+| Overlap check | `memberId = M`, `start ∈ (newStart − MAX, newEnd)`, `end > newStart` |
+| On-call now | `start ∈ (now − MAX, now]`, `end > now` |
+| Range ("today") | `start ∈ (from − MAX, to)`, `end > from` |
+| Upcoming | `end > now` → `start > now − MAX` |
 
 Index usage can be verified with `.explain('executionStats')` (expect `IXSCAN`, not `COLLSCAN`).
 
@@ -248,7 +248,7 @@ await session.withTransaction(async () => {
   const overlap = await Shift.exists({
     memberId,
     _id: { $ne: excludeShiftId },   // when editing
-    start: { $gt: subHours(start, 24), $lt: end },   // bounded by the 24h max length
+    start: { $gt: subHours(start, MAX_SHIFT_DURATION_HOURS), $lt: end },   // bounded by the max length
     end: { $gt: start },
   }).session(session);
   if (overlap) throw new ConflictError('SHIFT_OVERLAP');
@@ -302,9 +302,11 @@ server/src/
 │   └── auth.ts                   cookie name, token TTL, login rate limit
 ├── constants/
 │   ├── roles.ts                  UserRole, USER_ROLES
-│   └── modelNames.ts             Mongoose model names
+│   ├── modelNames.ts             Mongoose model names
+│   └── shift.ts                  granularity, max duration, max range, ShiftScope
 ├── db/
-│   └── connect.ts                Mongoose connection + disconnect
+│   ├── connect.ts                Mongoose connection + disconnect
+│   └── transaction.ts            runInTransaction(work)
 ├── routes/
 │   ├── index.ts                  mounts all routers
 │   ├── auth.routes.ts
@@ -319,6 +321,7 @@ server/src/
 ├── services/
 │   ├── auth.service.ts
 │   ├── shift.service.ts
+│   ├── shiftRules.ts             pure business rules (status, create/update/delete checks)
 │   └── teamMember.service.ts
 ├── repositories/
 │   ├── user.repository.ts
@@ -342,6 +345,7 @@ server/src/
 │   └── AppError.ts               AppError + ValidationError, NotFoundError, ConflictError, ...
 ├── types/
 │   ├── auth.ts                   AuthenticatedUser, UserDto
+│   ├── shift.ts                  ShiftDto, ShiftRecord, TeamMemberSummary
 │   └── express.d.ts              adds req.user
 ├── utils/
 │   ├── logger.ts
@@ -355,6 +359,10 @@ server/src/
     ├── index.ts                  seed runner (npm run seed)
     └── seedData.ts               users, team members and the shift plan
 ```
+
+**Business rules** for shifts live in `services/shiftRules.ts` as pure functions that receive `now`.
+They have no I/O, so every rule is unit-tested directly; the service only orchestrates
+(rules → transaction → repositories).
 
 **Validation:** controllers call `schema.parse(req.body | req.query | req.params)`. The parsed value is fully
 typed, and a `ZodError` is mapped to `400` by the error handler. This avoids a generic `validate()` middleware,
@@ -444,7 +452,7 @@ be worth considering.
 └──────────────────────────────────────────────────────────────┘
 ```
 
-Add / Edit open a modal with: member select, start (date + time), end (date + time), 15-minute steps.
+Add / Edit open a modal with: member select, start (date + time), end (date + time), whole minutes.
 
 ### 7.3 Folder structure
 
@@ -490,7 +498,7 @@ Tooling: **vitest** (server and client), **mongodb-memory-server** (in-memory re
 
 | Level | What | Examples |
 |---|---|---|
-| Pure unit tests | Functions with no I/O | time rules (15-min granularity, max 24h, end > start), pagination math, zod schemas, overlap predicate |
+| Pure unit tests | Functions with no I/O | time rules (whole minutes, max 7 days, end > start), pagination math, zod schemas, overlap predicate |
 | Service tests | Services with mocked repositories (no database) | login: valid / wrong password / unknown email; create shift → overlap rejected; past start rejected; ended shift locked; active shift: only end may be shortened |
 | Integration tests | Shift repository + transaction against an in-memory MongoDB replica set | concurrent creates for the same member → exactly one succeeds |
 | Auth unit tests | Middleware with mocked `req`/`res` | missing/invalid/expired token → 401; wrong role → 403 |

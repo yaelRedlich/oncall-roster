@@ -145,8 +145,8 @@ They are **separate entities**:
 | Rule | Detail |
 |---|---|
 | Valid range | `end` must be after `start` |
-| Max length | A shift is at most **24 hours** |
-| Granularity | Start/end on **15-minute** boundaries |
+| Max length | A shift is at most **7 days** (allows weekly on-call) |
+| Whole minutes | Start/end are whole minutes (e.g. 13:08), no seconds |
 | No past shifts | A new shift cannot start in the past |
 | No overlap per member | Rejected if an existing shift of the same member satisfies `existing.start < new.end && existing.end > new.start` |
 | Concurrent safety | Overlap check + write run inside a **MongoDB transaction** that also updates a lock field on the member document, so two concurrent requests for the same member cannot both succeed |
@@ -166,9 +166,9 @@ All request bodies, params, and query strings are validated with zod (in the con
 | POST | `/api/auth/login` | Log in | public |
 | POST | `/api/auth/logout` | Log out | authenticated |
 | GET | `/api/auth/me` | Current user | authenticated |
-| GET | `/api/shifts` | Paginated list (`page`, `limit`, `scope=upcoming\|all`, `memberId`) | authenticated |
+| GET | `/api/shifts` | Paginated list (`page`, `limit`, `scope=upcoming\|all`, `memberId`); `upcoming` = not ended yet (includes shifts in progress) | authenticated |
 | GET | `/api/shifts/current` | On-call now | authenticated |
-| GET | `/api/shifts/range?from&to` | Shifts overlapping a time range ("today") | authenticated |
+| GET | `/api/shifts/range?from&to` | Shifts overlapping a time range ("today"); ISO date-times, at most 31 days | authenticated |
 | POST | `/api/shifts` | Create shift | admin |
 | PATCH | `/api/shifts/:id` | Update shift | admin |
 | DELETE | `/api/shifts/:id` | Delete shift | admin |
@@ -184,6 +184,12 @@ All request bodies, params, and query strings are validated with zod (in the con
 }
 ```
 
+### Single resource / list without pagination
+```json
+{ "data": { ... } }      // POST / PATCH shift
+{ "data": [ ... ] }      // current, range
+```
+
 ### Error response shape
 ```json
 {
@@ -197,7 +203,8 @@ All request bodies, params, and query strings are validated with zod (in the con
 | 401 | Not authenticated |
 | 403 | Not authorized (role) |
 | 404 | Resource not found |
-| 409 | Conflict (overlapping shift, concurrent update) |
+| 409 | Conflict: `SHIFT_OVERLAP`, `SHIFT_ENDED` (ended shifts are locked), `SHIFT_IN_PROGRESS` (only the end of an active shift may change) |
+| 429 | Too many failed login attempts |
 | 500 | Unexpected error (no internals leaked) |
 
 ---
