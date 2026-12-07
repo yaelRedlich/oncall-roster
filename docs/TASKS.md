@@ -121,11 +121,24 @@ Newest tasks go at the bottom of **Done**. Planned tasks are listed under **Next
 - Verified: `docker compose up --build` — mongo healthy, seed exited 0, server healthy; API works against the
   containerized stack.
 
+### Task 10a — Client foundation & authentication
+- Vite + React 19 + TypeScript (strict), Mantine 8 theme (violet, Inter), TanStack Query, React Router.
+- Feature folders (`features/<name>/` with `api.ts`, `types.ts`, `hooks/`, `components/`, `context/`).
+- `api/httpClient.ts`: thin fetch wrapper; non-2xx and network failures become `ApiError`.
+- `api/queryClient.ts`: any 401 clears the current user; no refetch on focus; no retry on 4xx.
+- Auth: `AuthContext` + `AuthProvider` (current user from `/auth/me` in the query cache) + `useAuth`;
+  `RequireAuth` guards routes; login page with inline and toast errors; header with role badge and log out.
+- Constants instead of literals: `ApiEndpoint` (server paths), `RoutePath` (page routes), `UserRole`.
+- Verified: `tsc --noEmit` passes.
+
 ---
 
 ## Next
 
-- [ ] **Task 10 — Client:** Vite + React + Mantine; login page, board, shifts table, shift form, team members.
+- [ ] **Task 10b — Client board:** on-call now, later today, shifts table with filters and pagination.
+- [ ] **Task 10c — Client shift form:** add, edit and delete shifts.
+- [ ] **Task 10d — Client team members:** member cards with next shift and "See all".
+- [ ] **Task 10e — Client tests:** focused tests for httpClient, shift status and key components.
 - [ ] **Task 11b — DevOps (client):** client Dockerfile (build + nginx serving the app and proxying `/api`),
       add the client to docker-compose and CI.
 - [ ] **Task 12 — README:** setup from a clean clone, seed credentials, design notes.

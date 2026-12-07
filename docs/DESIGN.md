@@ -31,13 +31,15 @@ Items marked **🟡 OPEN** are decisions still to be confirmed.
 
 | Purpose | Library | Why | Alternatives considered |
 |---|---|---|---|
-| Build tool | **Vite** | Fast, standard for React + TS | CRA (deprecated), Next.js (overkill) |
-| Routing | **react-router** | Login page + protected board route | TanStack Router |
-| Server state | **TanStack Query** | Caching, loading/error states, refetch after mutations, pagination | Redux Toolkit Query, plain `useEffect` |
-| Forms | **react-hook-form** + zod resolver | Form state + same style of validation as the server | Formik |
-| Dates | **date-fns** | Small, tree-shakable formatting/manipulation | dayjs, Luxon |
-| HTTP | Thin wrapper over **fetch** | No dependency needed; one place to handle cookies and errors | axios |
-| UI components | **Mantine** (`@mantine/core`, `@mantine/dates`, `@mantine/notifications`) | Ready-made table, modal, pagination, form inputs and a good date-time picker — UI time goes to the core instead | MUI (heavier), Chakra UI, shadcn/ui, plain CSS |
+| Build tool | **Vite** | Fast, standard for React + TS; dev proxy for `/api` | CRA (deprecated), Next.js (overkill — we already have an API) |
+| UI framework | **React** + TypeScript (strict) | Required | — |
+| Routing | **react-router** | Login page + protected board route; `useSearchParams` for URL state | TanStack Router |
+| Server state | **TanStack Query** | Caching, loading/error states, invalidation after mutations, pagination | Redux Toolkit Query, plain `useEffect` |
+| UI components | **Mantine** (`@mantine/core`, `@mantine/dates`, `@mantine/notifications`) | Ready-made table, modal, select, pagination, date-time picker and toasts — UI time goes to the core | MUI (heavier), Chakra UI, shadcn/ui, plain CSS |
+| Forms | **`@mantine/form`** | Integrates directly with Mantine inputs (incl. the date-time picker); client validation is minimal, so no schema library is needed | react-hook-form (needs a `Controller` per Mantine input) |
+| Dates | **dayjs** | Required by `@mantine/dates`; using it everywhere avoids shipping two date libraries | date-fns (used on the server) |
+| HTTP | Thin wrapper over **fetch** | No dependency; one place for cookies, JSON and the error shape | axios |
+| Tests | **vitest** + **React Testing Library** + jsdom | Same runner as the server; tests components the way a user uses them | jest |
 
 ### Tooling (both)
 - **TypeScript** in `strict` mode.
@@ -401,90 +403,148 @@ be worth considering.
 
 ## 6. Client ↔ Server Communication
 
-- **REST + JSON**, all endpoints under `/api` (except `/health`).
-- **Dates** travel as ISO-8601 UTC strings (`2026-12-06T08:00:00.000Z`); the client converts to/from local time for display and input.
-- **Cookies:** every request uses `credentials: 'include'`.
-- **One API client module** (`client/src/api/http.ts`):
-  - builds the URL, sets JSON headers, sends cookies;
-  - parses the uniform error shape into an `ApiError` (`status`, `code`, `message`, `details`);
-  - on `401` notifies the auth layer.
-- **TanStack Query** manages server data:
+- **REST + JSON**, all endpoints under `/api`. The browser talks to **one origin**: in development the Vite dev server
+  proxies `/api` to `http://localhost:4000`; in Docker, nginx serves the client and proxies `/api` to the server.
+- **Cookies:** every request uses `credentials: 'include'`; the client never sees the token.
+- **Dates:** sent and received as ISO-8601 UTC strings. Each feature's API module converts `start` / `end` to `Date`
+  on the way in and to ISO strings on the way out; components only see `Date`s and format them in local time.
 
-| Query key | Endpoint |
-|---|---|
-| `['me']` | `GET /api/auth/me` |
-| `['shifts', 'current']` | `GET /api/shifts/current` |
-| `['shifts', 'range', from, to]` | `GET /api/shifts/range` |
-| `['shifts', 'list', { page, scope, memberId }]` | `GET /api/shifts` |
-| `['teamMembers', { page }]` | `GET /api/team-members` |
+### 6.1 HTTP client (`src/api/httpClient.ts`)
+- `httpClient<T>(path, { method, body, query })`: builds the URL and query string, sets JSON headers,
+  sends cookies, parses JSON.
+- Non-2xx responses become an `ApiError` (`status`, `code`, `message`, `details`) parsed from the server's uniform
+  error shape; network failures become `ApiError` with code `NETWORK_ERROR`.
+- Endpoint paths live in one constant, `ApiEndpoint` (`src/api/endpoints.ts`); feature `api.ts` files never
+  hard-code a path.
 
-- After create / update / delete a shift → invalidate `['shifts']`, so every shift view refreshes.
-- Errors such as `409 SHIFT_OVERLAP` are shown inside the shift form; validation `details` are mapped to form fields.
+### 6.2 TanStack Query
+- **No automatic refresh** (`refetchOnWindowFocus: false`, no polling). Data loads when a screen mounts and is
+  refreshed after every create / update / delete. Queries retry once, never on 4xx.
+
+| Query key | Endpoint | Used by |
+|---|---|---|
+| `['me']` | `GET /api/auth/me` | auth provider |
+| `['shifts', 'current']` | `GET /api/shifts/current` | "On call now" |
+| `['shifts', 'range', from, to]` | `GET /api/shifts/range` | "Later today" |
+| `['shifts', 'list', { page, limit, scope, memberId }]` | `GET /api/shifts` | shifts table |
+| `['teamMembers', { page, limit }]` | `GET /api/team-members` | team members grid, member select in the form |
+
+- After a shift is created, updated or deleted: invalidate `['shifts']` **and** `['teamMembers']`
+  (next shift and counts change).
+- **Global 401 handling:** the query and mutation caches' `onError` set `['me']` to `null` when an `ApiError` has
+  status 401, so `RequireAuth` redirects to `/login` (expired session).
+
+### 6.3 Error feedback
+- **Server errors on actions** (create / update / delete, login): a red toast (`@mantine/notifications`) with the
+  server's message; for `VALIDATION_ERROR` the toast lists each `details` entry. Login also shows the message under
+  the form.
+- **Success:** a short green toast ("Shift created", "Shift updated", "Shift deleted").
+- **Load errors:** an inline error state in place of the content, with a "Try again" button.
 
 ---
 
 ## 7. Client Architecture
 
-### 7.1 Pages & routes
+Visual design: Design canvas "On-Call Roster — UI Design" (calm, neutral surfaces, one violet accent, Inter;
+green = on call now, blue = upcoming, grey = ended).
+
+### 7.1 Routes
 | Route | Page | Access |
 |---|---|---|
-| `/login` | `LoginPage` | public (redirects to `/` if already logged in) |
-| `/` | `BoardPage` | authenticated |
+| `/login` | `LoginPage` | public; redirects to `/` when already logged in; calls no other API |
+| `/` | `BoardPage` | `RequireAuth` |
+| `*` | redirect to `/` | — |
 
-### 7.2 Board layout (wireframe)
+Paths come from the `RoutePath` constant (`src/constants/routes.ts`), never string literals.
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│ On-Call Roster                         admin@example.com  ⎋  │
-├──────────────────────────────────────────────────────────────┤
-│ ★ ON-CALL NOW                                                 │
-│ ┌────────────────────────┐ ┌────────────────────────┐         │
-│ │ Dana Levi              │ │ Yossi Cohen            │         │
-│ │ Backend · 050-1234567  │ │ DevOps · 052-7654321   │         │
-│ │ 10:00 – 17:00          │ │ 08:00 – 20:00          │         │
-│ └────────────────────────┘ └────────────────────────┘         │
-│ Later today: Noa (17:00–23:00)                                 │
-├──────────────────────────────────────────────────────────────┤
-│ [ Shifts ] [ Team members ]                                    │
-│ Filter: (•) Upcoming ( ) All   Member: [ All ▾ ]  [+ Add shift]│
-│ ┌─────────┬─────────┬──────────────┬──────────────┬─────────┐ │
-│ │ Member  │ Role    │ Contact      │ When         │         │ │
-│ ├─────────┼─────────┼──────────────┼──────────────┼─────────┤ │
-│ │ Dana    │ Backend │ 050-…        │ 06/12 10–17  │ ✎  🗑   │ │
-│ │ …       │         │              │              │         │ │
-│ └─────────┴─────────┴──────────────┴──────────────┴─────────┘ │
-│                    ‹ Prev   Page 1 of 5   Next ›               │
-└──────────────────────────────────────────────────────────────┘
-```
+**Board URL state** (`useSearchParams`, via one hook `useBoardSearchParams`):
+`tab=shifts|team`, `scope=upcoming|all`, `member=<id>`, `page=<n>`. Defaults are omitted from the URL.
+Changing a filter resets `page` to 1.
 
-Add / Edit open a modal with: member select, start (date + time), end (date + time), whole minutes.
+### 7.2 Board
+- **Header:** app name, user email, role badge, "Log out".
+- **On call now** (always visible, independent of tabs and filters): a card per shift in progress — initials avatar,
+  name, job title, "Until 17:00", time left, phone, email. Empty: "No one is on call right now".
+- **Later today:** shifts from `/range` (local start → end of today) that have not started yet.
+- **Tabs:** Shifts | Team members.
+- **Shifts tab:** scope segmented control (Upcoming / All), member select, "Add shift" (admin only); table with
+  member, contact, when (date, time range, duration), status badge, actions; pagination (10 per page).
+- **Team members tab:** card grid (banner, initials avatar, name, job title, phone, email, next shift block,
+  "See all shifts (N)" → Shifts tab filtered by that member with scope Upcoming; "No upcoming shifts" when N = 0).
 
-### 7.3 Folder structure
+### 7.3 Shift status in the UI
+`getShiftStatus(shift, now)` (client copy of the server rule, for display only — the server still enforces):
+| Status | Badge | Edit | Delete |
+|---|---|---|---|
+| Upcoming | blue "Upcoming" | all fields | yes |
+| Active | green "On call now" | end only (member and start disabled) | yes |
+| Ended | grey "Ended" | hidden | hidden |
+
+Viewers never see Add / Edit / Delete.
+
+### 7.4 Shift form (`ShiftFormModal`, add and edit)
+- Fields: team member (searchable select from `GET /api/team-members?limit=100`), start, end (`DateTimePicker`,
+  minute precision, local time).
+- Defaults when adding: start = next whole hour, end = start + 8 h. Editing prefills the shift.
+- Client validation (inline, before sending): all fields required, end after start. Every other rule
+  (not in the past, max 7 days, overlap, active / ended) is checked by the server and shown as a toast.
+- Shows the duration under the fields.
+- Delete asks for confirmation in a small modal.
+
+### 7.5 Authentication
+- `AuthProvider`: `useQuery(['me'])` (no retry; 401 → `user = null`). Exposes `user`, `isAdmin`, `login`, `logout`.
+- `login`: `POST /api/auth/login` → `setQueryData(['me'], user)` → navigate to `/`.
+- `logout`: `POST /api/auth/logout` → `queryClient.clear()` → navigate to `/login`.
+- `RequireAuth`: loader while `['me']` loads; redirects to `/login` when there is no user.
+
+### 7.6 Folder structure (by feature)
 
 ```
 client/src/
+├── main.tsx                     entry: providers + router
+├── App.tsx                      MantineProvider, QueryClientProvider, Notifications, AuthProvider, routes
+├── theme.ts                     Mantine theme (violet primary, Inter, radius)
 ├── api/
-│   └── http.ts               fetch wrapper + ApiError
-├── features/
-│   ├── auth/                 AuthContext, useAuth, LoginPage, ProtectedRoute, auth.api.ts
-│   ├── shifts/               OnCallNow, LaterToday, ShiftsTable, ShiftFormModal, shifts.api.ts, hooks
-│   └── teamMembers/          TeamMembersTable, teamMembers.api.ts, hooks
-├── components/               generic UI: Pagination, Modal, ConfirmDialog, ErrorMessage, Spinner
+│   ├── httpClient.ts            fetch wrapper + ApiError
+│   ├── endpoints.ts             ApiEndpoint: all server paths
+│   └── queryClient.ts           QueryClient defaults + global 401 handling
+├── features/                    one folder per feature, each organised the same way:
+│   │                              api.ts · types.ts · hooks/ · components/ (+ context/ where needed)
+│   ├── auth/
+│   │   ├── api.ts               login, logout, fetchCurrentUser
+│   │   ├── types.ts             User, LoginCredentials
+│   │   ├── context/             AuthContext
+│   │   ├── hooks/               useAuth
+│   │   └── components/          AuthProvider, RequireAuth, LoginPage
+│   ├── shifts/
+│   │   ├── api.ts               endpoint functions (+ date conversion)
+│   │   ├── types.ts             Shift, ShiftScope, payloads
+│   │   ├── shiftStatus.ts       getShiftStatus
+│   │   ├── hooks/               useShiftsList, useCurrentShifts, useTodayShifts, useCreateShift, ...
+│   │   └── components/          OnCallNow, LaterToday, ShiftsTab, ShiftsTable, ShiftFilters,
+│   │                            StatusBadge, ShiftFormModal, DeleteShiftModal
+│   └── teamMembers/
+│       ├── api.ts · types.ts
+│       ├── hooks/               useTeamMembers
+│       └── components/          TeamMembersTab, TeamMemberCard
 ├── pages/
-│   └── BoardPage.tsx
-├── utils/
-│   └── dates.ts              local ↔ UTC helpers, formatting
-├── App.tsx                   routes + providers (QueryClient, Auth)
-└── main.tsx
+│   └── BoardPage.tsx            header + on-call section + tabs
+├── constants/
+│   └── routes.ts                RoutePath: client page routes
+├── components/                  shared UI: AppHeader, InitialsAvatar, ErrorState, EmptyState, PageLoader
+└── lib/
+    ├── dates.ts                 formatting, duration, defaults, local day range
+    ├── notifications.ts         showError(ApiError) / showSuccess
+    └── useBoardSearchParams.ts  typed URL state
 ```
 
-### 7.4 State
-- **Server state** (shifts, members, current user) → TanStack Query only.
-- **Page & filters** → URL query string (`useSearchParams`), so refresh, back button and shared links keep the view.
-- **Other UI state** (open modal, form drafts) → local component state.
-- No global store (Redux etc.) — not needed at this size.
-
----
+### 7.7 Testing (focused)
+Tests live in `client/tests/`, mirroring `src/` (vitest + React Testing Library + jsdom):
+- `lib/dates` — formatting, duration, default start / end, local day range.
+- `features/shifts/shiftStatus` — upcoming / active / ended boundaries.
+- `api/httpClient` — JSON success; error shape → `ApiError`; network failure.
+- `LoginPage` — submits credentials; shows the server message on 401.
+- `ShiftFormModal` — blocks "end before start" without calling the API.
 
 ## 8. Decisions Log
 
@@ -494,6 +554,14 @@ client/src/
 | 2 | Shared `shared/` package | ✅ **No** — client and server stay independent for now |
 | 3 | Tests | ✅ **Unit tests** for the core rules (see §9) |
 | 4 | Page/filters in URL | ✅ **URL query string** (`?page=3&member=<id>&scope=all`) via `useSearchParams` — refresh, back button and shared links keep the view |
+| 5 | Client folder structure | ✅ **By feature** (`features/auth`, `features/shifts`, `features/teamMembers`) |
+| 6 | UI language | ✅ English |
+| 7 | Auto refresh | ✅ **None** — data reloads on mount and after changes |
+| 8 | Server errors in the UI | ✅ Toast with the server's explanation |
+| 9 | Team members view | ✅ Card grid with next shift and "See all shifts (N)" |
+| 10 | Page size | ✅ 10 |
+| 11 | Client tests | ✅ Focused (helpers, HTTP client, two components) |
+| 12 | Forms / dates in the client | ✅ `@mantine/form` and dayjs (fit Mantine; replace react-hook-form and date-fns in the client) |
 
 ---
 
