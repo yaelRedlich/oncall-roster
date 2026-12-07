@@ -6,7 +6,10 @@ import { toSkip, type PaginationParams } from '../utils/pagination';
 /** Fields returned to clients; also used when shifts populate their member. */
 export const MEMBER_SUMMARY_FIELDS = 'name jobTitle email phone';
 
-export type TeamMemberSummaryDocument = Pick<TeamMember, 'name' | 'jobTitle' | 'email' | 'phone'> & {
+export type TeamMemberSummaryDocument = Pick<
+  TeamMember,
+  'name' | 'jobTitle' | 'email' | 'phone'
+> & {
   _id: Types.ObjectId;
 };
 

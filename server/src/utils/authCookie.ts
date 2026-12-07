@@ -1,10 +1,10 @@
 import type { CookieOptions, Request, Response } from 'express';
 import { ACCESS_TOKEN_TTL_SECONDS, AUTH_COOKIE_NAME } from '../config/auth';
-import { isProduction } from '../config/env';
+import { isCookieSecure } from '../config/env';
 
 const cookieOptions: CookieOptions = {
   httpOnly: true,
-  secure: isProduction,
+  secure: isCookieSecure,
   sameSite: 'lax',
   path: '/',
 };

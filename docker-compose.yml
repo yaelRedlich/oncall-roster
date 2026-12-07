@@ -1,24 +1,40 @@
-# Local development stack.
-# For now: MongoDB only (server and client run with `npm run dev`).
-# The server and client services will be added in the DevOps step.
+# Full local stack: MongoDB → seed (one-off) → API server.
+# The web client will be added here once it exists.
 #
-#   docker compose up -d      start
-#   docker compose ps         status (mongo should become "healthy")
-#   docker compose down       stop (data is kept in the volume)
-#   docker compose down -v    stop and delete the data
+#   docker compose up --build -d   build and start everything
+#   docker compose ps              status (all services healthy / seed exited 0)
+#   docker compose logs -f server  follow the API logs
+#   docker compose down            stop (data is kept in the volume)
+#   docker compose down -v         stop and delete the data
+#
+# Optional overrides go in a root .env file (see .env.example).
+
+# Shared settings for every service built from the server image (YAML anchor, merged below)
+x-server-base: &server-base
+  build: ./server
+  image: oncall-roster-server
+  environment:
+    NODE_ENV: production
+    MONGO_URI: mongodb://mongo:27017/oncall?directConnection=true
+    # Development-only default so `docker compose up` works out of the box. Override in production.
+    JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-jwt-secret-change-me-0123456789}
+    JWT_EXPIRES_IN_HOURS: ${JWT_EXPIRES_IN_HOURS:-8}
+    CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:5173}
+    # The local stack is served over plain HTTP
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
 
 services:
   mongo:
     image: mongo:8
     container_name: oncall-mongo
-    # Run as a single-node replica set: MongoDB transactions require a replica set
+    # Single-node replica set: MongoDB transactions require a replica set
     command: ['--replSet', 'rs0', '--bind_ip_all', '--port', '27017']
     ports:
       - '27017:27017'
     volumes:
       - mongo-data:/data/db
-    # The healthcheck also initializes the replica set the first time:
-    # if rs.status() fails (not initialized yet), it runs rs.initiate().
+    # The healthcheck also initializes the replica set the first time
     healthcheck:
       test:
         - CMD
@@ -29,6 +45,33 @@ services:
       interval: 5s
       timeout: 10s
       retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+  # Runs once on every `up`: resets the database with demo data relative to the current time,
+  # so there is always someone on call "now".
+  seed:
+    <<: *server-base
+    command: ['node', 'dist/seed/index.js']
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: 'no'
+
+  server:
+    <<: *server-base
+    ports:
+      - '4000:4000'
+    depends_on:
+      mongo:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4000/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
       start_period: 10s
     restart: unless-stopped
 

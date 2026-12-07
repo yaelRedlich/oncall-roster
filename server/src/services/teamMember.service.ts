@@ -1,7 +1,11 @@
 import * as shiftRepository from '../repositories/shift.repository';
 import * as teamMemberRepository from '../repositories/teamMember.repository';
 import type { TeamMemberDto } from '../types/teamMember';
-import { toPaginatedResult, type PaginatedResult, type PaginationParams } from '../utils/pagination';
+import {
+  toPaginatedResult,
+  type PaginatedResult,
+  type PaginationParams,
+} from '../utils/pagination';
 
 export async function listTeamMembers(
   pagination: PaginationParams,

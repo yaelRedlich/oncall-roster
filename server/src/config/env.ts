@@ -14,6 +14,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN_HOURS: z.coerce.number().int().positive().default(8),
   CLIENT_ORIGIN: z.url().default('http://localhost:5173'),
+  COOKIE_SECURE: z.stringbool().optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -28,3 +29,6 @@ if (!parsed.success) {
 export const env = parsed.data;
 
 export const isProduction = env.NODE_ENV === 'production';
+
+/** Send the auth cookie over HTTPS only. Defaults to true in production. */
+export const isCookieSecure = env.COOKIE_SECURE ?? isProduction;

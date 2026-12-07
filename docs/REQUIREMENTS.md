@@ -279,11 +279,22 @@ Run with `npm run seed`. It creates:
 | `JWT_SECRET` | long random string |
 | `JWT_EXPIRES_IN_HOURS` | `8` |
 | `CLIENT_ORIGIN` | `http://localhost:5173` |
+| `COOKIE_SECURE` | optional; defaults to `true` in production (`false` in the local Docker stack, which runs over HTTP) |
 | `NODE_ENV` | `development` |
 
-### Decided later
-- Docker Compose, GitHub Actions CI, or both.
-- MongoDB must run as a replica set (single node is enough) in any setup, because transactions require it.
+### Docker & CI (both)
+- `server/Dockerfile`: multi-stage build — stage 1 installs all dependencies and compiles TypeScript;
+  stage 2 contains only production dependencies and `dist/`, runs as the non-root `node` user.
+- `docker-compose.yml`: `mongo` (single-node replica set, required for transactions) → `seed` (one-off) → `server`.
+  - The seed runs on **every** `up`, so demo shifts are always relative to the current time (someone is on call now).
+    Manual changes are reset on restart — intended for a demo stack.
+  - `JWT_SECRET` has a development-only default so the stack starts with no setup; override it via a root `.env`
+    (see `.env.example`). Never use the default in production.
+  - `COOKIE_SECURE=false` because the local stack is served over plain HTTP.
+  - The server has a healthcheck on `/health`; it starts only after MongoDB is healthy and the seed succeeded.
+- `.github/workflows/ci.yml`: on every push / pull request — `format:check`, `lint`, `typecheck`, `test`, `build`,
+  then a Docker image build.
+- The web client will be added to the compose file (nginx serving the build and proxying `/api`) once it exists.
 
 ---
 

@@ -49,7 +49,10 @@ describe('GET /api/team-members', () => {
   it('T2: returns the shift in progress as the next shift, and counts it', async () => {
     const memberId = await createTeamMember('Dana');
     const now = new Date();
-    const activeShiftId = await insertShift(memberId, { start: subHours(now, 1), end: addHours(now, 3) });
+    const activeShiftId = await insertShift(memberId, {
+      start: subHours(now, 1),
+      end: addHours(now, 3),
+    });
     await insertShift(memberId, { start: addDays(now, 1), end: addHours(addDays(now, 1), 4) });
 
     const res = await admin.get('/api/team-members').expect(200);
@@ -62,7 +65,10 @@ describe('GET /api/team-members', () => {
     const memberId = await createTeamMember('Dana');
     const tomorrow = startOfHour(addDays(new Date(), 1));
     await insertShift(memberId, { start: subHours(new Date(), 30), end: subHours(new Date(), 26) });
-    await insertShift(memberId, { start: addDays(tomorrow, 1), end: addHours(addDays(tomorrow, 1), 4) });
+    await insertShift(memberId, {
+      start: addDays(tomorrow, 1),
+      end: addHours(addDays(tomorrow, 1), 4),
+    });
     const earliestId = await insertShift(memberId, { start: tomorrow, end: addHours(tomorrow, 4) });
 
     const res = await admin.get('/api/team-members').expect(200);
