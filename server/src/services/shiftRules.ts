@@ -24,7 +24,9 @@ export function assertValidTimeRange({ start, end }: ShiftTimes): void {
     throw new ValidationError('End must be after start');
   }
   if (end.getTime() - start.getTime() > hoursToMilliseconds(MAX_SHIFT_DURATION_HOURS)) {
-    throw new ValidationError(`A shift cannot be longer than ${MAX_SHIFT_DURATION_HOURS / 24} days`);
+    throw new ValidationError(
+      `A shift cannot be longer than ${MAX_SHIFT_DURATION_HOURS / 24} days`,
+    );
   }
   if (!isWholeMinute(start) || !isWholeMinute(end)) {
     throw new ValidationError('Times must be whole minutes (no seconds)');
@@ -45,7 +47,10 @@ export function assertCanUpdate(existing: ShiftRecord, next: ShiftChange, now: D
       throw shiftEndedError();
 
     case ShiftStatus.Active:
-      if (next.memberId !== existing.memberId || next.start.getTime() !== existing.start.getTime()) {
+      if (
+        next.memberId !== existing.memberId ||
+        next.start.getTime() !== existing.start.getTime()
+      ) {
         throw new ConflictError(
           'SHIFT_IN_PROGRESS',
           'Only the end time of a shift in progress can be changed',

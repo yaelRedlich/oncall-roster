@@ -13,7 +13,12 @@ interface ErrorResponse {
   body: ErrorBody;
 }
 
-function errorResponse(status: number, code: string, message: string, details?: unknown): ErrorResponse {
+function errorResponse(
+  status: number,
+  code: string,
+  message: string,
+  details?: unknown,
+): ErrorResponse {
   return {
     status,
     body: { error: { code, message, ...(details !== undefined && { details }) } },

@@ -82,7 +82,10 @@ export async function findDtoById(shiftId: string): Promise<ShiftDto | null> {
   return shift ? toShiftDto(shift) : null;
 }
 
-export async function findById(shiftId: string, session?: ClientSession): Promise<ShiftRecord | null> {
+export async function findById(
+  shiftId: string,
+  session?: ClientSession,
+): Promise<ShiftRecord | null> {
   const shift = await ShiftModel.findById(shiftId)
     .session(session ?? null)
     .lean();

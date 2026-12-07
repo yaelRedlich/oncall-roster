@@ -23,7 +23,13 @@ const shiftDto: ShiftDto = {
   id: SHIFT_ID,
   start: input.start,
   end: input.end,
-  member: { id: MEMBER_ID, name: 'Dana', jobTitle: 'Engineer', email: 'd@example.com', phone: '050' },
+  member: {
+    id: MEMBER_ID,
+    name: 'Dana',
+    jobTitle: 'Engineer',
+    email: 'd@example.com',
+    phone: '050',
+  },
 };
 
 function shiftRecord(startOffsetHours: number, durationHours: number): ShiftRecord {

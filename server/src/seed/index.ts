@@ -59,7 +59,10 @@ async function createTeamMembers(): Promise<Types.ObjectId[]> {
   return members.map((member) => member._id);
 }
 
-async function createShifts(memberIds: Types.ObjectId[], createdBy: Types.ObjectId): Promise<number> {
+async function createShifts(
+  memberIds: Types.ObjectId[],
+  createdBy: Types.ObjectId,
+): Promise<number> {
   const anchor = startOfHour(new Date());
 
   const shifts = buildShiftPlan(memberIds.length).map(

@@ -78,14 +78,18 @@ describe('assertCanUpdate', () => {
     const active = shiftFrom(-2, 8);
 
     it('allows shortening the end', () => {
-      expect(() => assertCanUpdate(active, { ...active, end: addHours(NOW, 1) }, NOW)).not.toThrow();
+      expect(() =>
+        assertCanUpdate(active, { ...active, end: addHours(NOW, 1) }, NOW),
+      ).not.toThrow();
     });
 
     it.each([
       { name: 'the member', change: { memberId: OTHER_MEMBER_ID } },
       { name: 'the start', change: { start: addHours(active.start, 1) } },
     ])('rejects changing $name', ({ change }) => {
-      expect(captureError(() => assertCanUpdate(active, { ...active, ...change }, NOW))).toMatchObject({
+      expect(
+        captureError(() => assertCanUpdate(active, { ...active, ...change }, NOW)),
+      ).toMatchObject({
         code: 'SHIFT_IN_PROGRESS',
       });
     });

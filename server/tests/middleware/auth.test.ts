@@ -47,7 +47,9 @@ describe('requireRole', () => {
   });
 
   it('rejects a user without an allowed role', () => {
-    expect(() => requireAdmin(createRequest({ user: viewer }), res, vi.fn())).toThrow(ForbiddenError);
+    expect(() => requireAdmin(createRequest({ user: viewer }), res, vi.fn())).toThrow(
+      ForbiddenError,
+    );
   });
 
   it('rejects a request that was not authenticated', () => {

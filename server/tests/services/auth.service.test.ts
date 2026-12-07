@@ -9,7 +9,11 @@ import { hashPassword } from '../../src/utils/password';
 
 vi.mock('../../src/repositories/user.repository');
 
-const user: UserDto = { id: '6754a1b2c3d4e5f6a7b8c9d0', email: 'admin@example.com', role: UserRole.Admin };
+const user: UserDto = {
+  id: '6754a1b2c3d4e5f6a7b8c9d0',
+  email: 'admin@example.com',
+  role: UserRole.Admin,
+};
 const password = 'Admin123!';
 let passwordHash: string;
 

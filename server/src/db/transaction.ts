@@ -4,7 +4,9 @@ import mongoose, { type ClientSession } from 'mongoose';
  * Runs `work` inside a MongoDB transaction and returns its result.
  * Transient errors (e.g. write conflicts) are retried automatically by withTransaction.
  */
-export async function runInTransaction<T>(work: (session: ClientSession) => Promise<T>): Promise<T> {
+export async function runInTransaction<T>(
+  work: (session: ClientSession) => Promise<T>,
+): Promise<T> {
   const session = await mongoose.startSession();
   try {
     let result!: T;

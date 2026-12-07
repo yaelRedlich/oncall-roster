@@ -26,14 +26,49 @@ export const seedUsers: SeedUser[] = [
 ];
 
 export const seedTeamMembers: SeedTeamMember[] = [
-  { name: 'Dana Levi', jobTitle: 'Backend Engineer', email: 'dana@example.com', phone: '050-1000001' },
-  { name: 'Yossi Cohen', jobTitle: 'DevOps Engineer', email: 'yossi@example.com', phone: '050-1000002' },
-  { name: 'Noa Mizrahi', jobTitle: 'Frontend Engineer', email: 'noa@example.com', phone: '050-1000003' },
+  {
+    name: 'Dana Levi',
+    jobTitle: 'Backend Engineer',
+    email: 'dana@example.com',
+    phone: '050-1000001',
+  },
+  {
+    name: 'Yossi Cohen',
+    jobTitle: 'DevOps Engineer',
+    email: 'yossi@example.com',
+    phone: '050-1000002',
+  },
+  {
+    name: 'Noa Mizrahi',
+    jobTitle: 'Frontend Engineer',
+    email: 'noa@example.com',
+    phone: '050-1000003',
+  },
   { name: 'Avi Friedman', jobTitle: 'SRE', email: 'avi@example.com', phone: '050-1000004' },
-  { name: 'Michal Katz', jobTitle: 'Backend Engineer', email: 'michal@example.com', phone: '050-1000005' },
-  { name: 'Eitan Shapiro', jobTitle: 'Team Lead', email: 'eitan@example.com', phone: '050-1000006' },
-  { name: 'Tamar Ben-David', jobTitle: 'QA Engineer', email: 'tamar@example.com', phone: '050-1000007' },
-  { name: 'Omer Peretz', jobTitle: 'Data Engineer', email: 'omer@example.com', phone: '050-1000008' },
+  {
+    name: 'Michal Katz',
+    jobTitle: 'Backend Engineer',
+    email: 'michal@example.com',
+    phone: '050-1000005',
+  },
+  {
+    name: 'Eitan Shapiro',
+    jobTitle: 'Team Lead',
+    email: 'eitan@example.com',
+    phone: '050-1000006',
+  },
+  {
+    name: 'Tamar Ben-David',
+    jobTitle: 'QA Engineer',
+    email: 'tamar@example.com',
+    phone: '050-1000007',
+  },
+  {
+    name: 'Omer Peretz',
+    jobTitle: 'Data Engineer',
+    email: 'omer@example.com',
+    phone: '050-1000008',
+  },
 ];
 
 const SHIFTS_PER_DAY = 2;

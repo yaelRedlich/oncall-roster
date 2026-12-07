@@ -23,6 +23,16 @@ export default tseslint.config(
     },
   },
 
+  // HTTP response bodies in API tests are untyped (any)
+  {
+    files: ['tests/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+    },
+  },
+
   // Config files are plain JS, outside the TS project
   { files: ['**/*.mjs'], ...tseslint.configs.disableTypeChecked },
 
