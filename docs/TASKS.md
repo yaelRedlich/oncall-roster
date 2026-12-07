@@ -157,11 +157,18 @@ Newest tasks go at the bottom of **Done**. Planned tasks are listed under **Next
 - Shared `useTeamMemberOptions` feeds both the member filter and the form.
 - Verified: `tsc --noEmit` passes; Prettier applied.
 
+### Task 10d — Client team members
+- Team members tab: a card per member (banner, initials avatar, name, job title, phone and email links) in a
+  responsive grid, 10 per page; page kept in the URL as `teamPage` (separate from the shifts page).
+- Each card shows the shift in progress ("On call now · Until 17:00"), otherwise the next shift, otherwise
+  "Nothing scheduled", and "See all shifts (N)", which opens the Shifts tab filtered to that member (Upcoming).
+- Shared `lib/useClampPage` moves a page past the end to the last page in both tabs.
+- Verified: `tsc --noEmit` passes; Prettier applied.
+
 ---
 
 ## Next
 
-- [ ] **Task 10d — Client team members:** member cards with next shift and "See all".
 - [ ] **Task 10e — Client tests:** focused tests for httpClient, shift status and key components.
 - [ ] **Task 11b — DevOps (client):** client Dockerfile (build + nginx serving the app and proxying `/api`),
       add the client to docker-compose and CI.

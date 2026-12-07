@@ -10,9 +10,10 @@ import { TeamMemberCard } from './TeamMemberCard';
 interface TeamMembersTabProps {
   page: number;
   onPageChange: (page: number) => void;
+  onSeeAllShifts: (memberId: string) => void;
 }
 
-export function TeamMembersTab({ page, onPageChange }: TeamMembersTabProps) {
+export function TeamMembersTab({ page, onPageChange, onSeeAllShifts }: TeamMembersTabProps) {
   const { data, isPending, isError, error, refetch, isPlaceholderData } = useTeamMembers({
     page,
     limit: PAGE_SIZE,
@@ -39,7 +40,7 @@ export function TeamMembersTab({ page, onPageChange }: TeamMembersTabProps) {
     <Box opacity={isPlaceholderData ? 0.6 : 1}>
       <SimpleGrid cols={{ base: 1, sm: 2, md: 3, lg: 4 }} spacing="lg" p="lg">
         {data.data.map((member) => (
-          <TeamMemberCard key={member.id} member={member} />
+          <TeamMemberCard key={member.id} member={member} onSeeAllShifts={onSeeAllShifts} />
         ))}
       </SimpleGrid>
       <PaginationFooter pageInfo={data.pagination} onPageChange={onPageChange} />

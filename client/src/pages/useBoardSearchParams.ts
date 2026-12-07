@@ -82,5 +82,11 @@ export function useBoardSearchParams() {
     setMemberId: useCallback((memberId?: string) => update({ memberId, page: 1 }), [update]),
     setPage: useCallback((page: number) => update({ page }), [update]),
     setTeamPage: useCallback((teamPage: number) => update({ teamPage }), [update]),
+    /** Opens the Shifts tab with one member's upcoming shifts. */
+    showMemberShifts: useCallback(
+      (memberId: string) =>
+        update({ tab: BoardTab.Shifts, scope: ShiftScope.Upcoming, memberId, page: 1 }),
+      [update],
+    ),
   };
 }

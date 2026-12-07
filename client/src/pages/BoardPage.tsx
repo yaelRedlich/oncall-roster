@@ -39,7 +39,11 @@ export function BoardPage() {
                 />
               </Tabs.Panel>
               <Tabs.Panel value={BoardTab.TeamMembers}>
-                <TeamMembersTab page={board.teamPage} onPageChange={board.setTeamPage} />
+                <TeamMembersTab
+                  page={board.teamPage}
+                  onPageChange={board.setTeamPage}
+                  onSeeAllShifts={board.showMemberShifts}
+                />
               </Tabs.Panel>
             </Tabs>
           </Paper>
