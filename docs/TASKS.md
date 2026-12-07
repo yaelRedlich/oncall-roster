@@ -131,11 +131,24 @@ Newest tasks go at the bottom of **Done**. Planned tasks are listed under **Next
 - Constants instead of literals: `ApiEndpoint` (server paths), `RoutePath` (page routes), `UserRole`.
 - Verified: `tsc --noEmit` passes.
 
+### Task 10b — Client board (built in small steps)
+1. **On call now:** a card per person on call (initials, job title, end time, time left, phone and email links).
+2. **Later today:** today's shifts (browser time zone) from `/shifts/range` that have not started yet.
+3. **Timeout and cancellation:** 15 s timeout (`TIMEOUT`) and `AbortSignal` in `httpClient`; query functions pass
+   TanStack Query's signal. Client error codes in `ClientErrorCode`.
+4. **Shifts table:** member, contact, date, time range, duration and status badge (`getShiftStatus` mirrors the
+   server rule).
+5. **Paging, filters and tabs:** page, scope (Upcoming / All), member and tab kept in the URL by
+   `pages/useBoardSearchParams` (defaults left out; a filter change resets the page; a page past the end moves to the
+   last page). The previous page stays visible while the next loads. The member select uses the team members data
+   layer (`features/teamMembers`). Tabs receive values and setters as props, so features do not depend on routing.
+- Loading, empty and error states (with "Try again") in every section.
+- Verified: `tsc --noEmit` passes; Prettier applied.
+
 ---
 
 ## Next
 
-- [ ] **Task 10b — Client board:** on-call now, later today, shifts table with filters and pagination.
 - [ ] **Task 10c — Client shift form:** add, edit and delete shifts.
 - [ ] **Task 10d — Client team members:** member cards with next shift and "See all".
 - [ ] **Task 10e — Client tests:** focused tests for httpClient, shift status and key components.
