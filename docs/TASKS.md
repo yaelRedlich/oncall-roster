@@ -79,12 +79,27 @@ Newest tasks go at the bottom of **Done**. Planned tasks are listed under **Next
 - Manual scenarios A1–A10 documented in [`API_TESTS.md`](./API_TESTS.md) (later automated as API tests).
 - Verified: `typecheck`, `lint`, `npm test` pass; manual scenarios pass.
 
+### Task 8 — Shifts API
+- Endpoints: `GET /api/shifts` (paginated; `scope=upcoming|all`, `memberId`), `GET /api/shifts/current`,
+  `GET /api/shifts/range` (max 31 days), `POST`, `PATCH /:id`, `DELETE /:id` (writes are admin-only).
+- Business rules as pure functions in `services/shiftRules.ts` (receive `now`): end after start, max 7 days,
+  whole minutes, no past start; in-progress shifts can only be shortened; ended shifts are locked.
+- Overlap prevention in a MongoDB transaction (`db/transaction.ts`) with a per-member lock
+  (`teamMember.repository.lockActiveMember`); the shift being edited is read inside the transaction.
+- `shift.repository.ts`: named queries, all time queries bounded by the max shift length; results returned as DTOs
+  with member details (`populate` of selected fields, `lean`).
+- Shared helpers: `utils/pagination.ts`, `schemas/common.schemas.ts` (ObjectId, ISO date-time, page/limit).
+- Decisions: shift length raised from 24 hours to 7 days (weekly on-call); 15-minute granularity replaced by
+  whole minutes; `GET /api/team-members/:id` dropped in favour of `GET /api/shifts?memberId=`.
+- Tests: rules and service unit tests (mocked repositories); integration test — 5 concurrent overlapping creates
+  → exactly one succeeds; API tests (supertest + in-memory MongoDB) for every scenario in
+  [`API_TESTS.md`](./API_TESTS.md), replacing the manual Postman checklist.
+- Verified: `typecheck`, `lint`, `npm test` pass.
+
 ---
 
 ## Next
 
-- [ ] **Task 8 — Shifts API:** list (paginated, filters), current, range, create / update / delete with all
-      validation rules and the transaction; unit tests.
 - [ ] **Task 9 — Team members API:** paginated list, member with shifts.
 - [ ] **Task 10 — Client:** Vite + React + Mantine; login page, board, shifts table, shift form, team members.
 - [ ] **Task 11 — DevOps:** Dockerfiles, full docker-compose, GitHub Actions CI.
