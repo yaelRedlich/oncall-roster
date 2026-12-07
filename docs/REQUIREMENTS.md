@@ -152,7 +152,7 @@ They are **separate entities**:
 | Concurrent safety | Overlap check + write run inside a **MongoDB transaction** that also updates a lock field on the member document, so two concurrent requests for the same member cannot both succeed |
 | Multiple on-call | Allowed — different members may overlap |
 | Member exists | Team member must exist and be active |
-| Active shift (started, not ended) | Only the end time may be shortened, or the shift deleted. Start cannot be moved |
+| Active shift (started, not ended) | Only the end time may change (earlier or later, but still in the future), or the shift deleted. Member and start cannot change |
 | Ended shift | Locked — cannot be edited or deleted |
 
 All request bodies, params, and query strings are validated with zod (in the controllers).

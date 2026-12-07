@@ -177,17 +177,25 @@ Newest tasks go at the bottom of **Done**. Planned tasks are listed under **Next
 - Root `README.md`: quick start with Docker from a clean clone, demo accounts, features and shift rules, development
   setup, configuration, tests and CI, API table, project structure and design notes.
 
+### Task 13 — Extend a shift in progress
+- A shift in progress may now move its end later as well as earlier (someone stays on call longer). Member and start
+  stay locked; the end must stay in the future; max length and overlap checks still apply.
+- `shiftRules.ts`: removed the "only earlier" check. Tests: extending is allowed; extending past 7 days is rejected.
+- Updated `REQUIREMENTS.md`, `DESIGN.md` and `README.md`.
+
+### Task 10e — Client tests
+- vitest + React Testing Library + jsdom; `npm test` in `client/`. Tests in `client/tests/`, mirroring `src/`.
+- `lib/dates`, `shiftStatus`, `shiftForm` (pure rules), `httpClient` (fetch mocked: success, 204, error shape,
+  network failure, timeout, cancellation) and `ShiftsTable` (statuses, admin-only actions, no actions on ended shifts).
+- `tests/setup.ts` adds the browser APIs jsdom lacks for Mantine (`matchMedia`, `ResizeObserver`).
+
 ---
 
 ## Next
 
-- [ ] **Task 10e — Client tests:** focused tests for httpClient, shift status and key components.
+All required tasks are done.
 
 ## If time allows
 
-- [ ] **Allow extending a shift in progress:** today the server rejects moving its end later
-      ("can only be moved earlier"), which blocks a real case (someone stays on call longer). Change: in
-      `server/src/services/shiftRules.ts` remove the `next.end > existing.end` check (keep member and start locked, end
-      must stay in the future); update the rule's tests, `DESIGN.md` and `API_TESTS.md`.
 - [ ] **Shift form hints for a shift in progress:** disable member and start in the form and explain the rule under
       the end field, instead of learning it from the server's error.

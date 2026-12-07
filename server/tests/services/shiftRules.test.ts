@@ -94,9 +94,14 @@ describe('assertCanUpdate', () => {
       });
     });
 
-    it('rejects extending the end', () => {
-      const extended = { ...active, end: addHours(active.end, 1) };
-      expect(() => assertCanUpdate(active, extended, NOW)).toThrow(ValidationError);
+    it('allows extending the end', () => {
+      const extended = { ...active, end: addHours(active.end, 2) };
+      expect(() => assertCanUpdate(active, extended, NOW)).not.toThrow();
+    });
+
+    it('rejects extending beyond the maximum length', () => {
+      const tooLong = { ...active, end: addHours(active.start, MAX_SHIFT_DURATION_HOURS + 1) };
+      expect(() => assertCanUpdate(active, tooLong, NOW)).toThrow(ValidationError);
     });
 
     it('rejects moving the end into the past', () => {

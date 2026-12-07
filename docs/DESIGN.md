@@ -548,12 +548,18 @@ client/src/
 ```
 
 ### 7.7 Testing (focused)
-Tests live in `client/tests/`, mirroring `src/` (vitest + React Testing Library + jsdom):
-- `lib/dates` — formatting, duration, default start / end, local day range.
+Tests live in `client/tests/`, mirroring `src/` (vitest + React Testing Library + jsdom); run with `npm test`:
+- `lib/dates` — duration, time range (with and without weekday), time on day, next whole hour, local day range,
+  picker value conversion.
 - `features/shifts/shiftStatus` — upcoming / active / ended boundaries.
-- `api/httpClient` — JSON success; error shape → `ApiError`; network failure.
-- `LoginPage` — submits credentials; shows the server message on 401.
-- `ShiftFormModal` — blocks "end before start" without calling the API.
+- `features/shifts/shiftForm` — defaults, required fields, end after start, conversion to `ShiftInput`, duration,
+  prefill from a shift.
+- `api/httpClient` — JSON request and response, 204, error shape → `ApiError`, generic error, network failure,
+  timeout, cancellation by the caller.
+- `ShiftsTable` — rows and status badges; no actions for viewers; Edit / Delete only for shifts that have not ended;
+  handlers receive the chosen shift.
+
+---
 
 ## 8. Decisions Log
 
@@ -581,7 +587,7 @@ Tooling: **vitest** (server and client), **mongodb-memory-server** (in-memory re
 | Level | What | Examples |
 |---|---|---|
 | Pure unit tests | Functions with no I/O | time rules (whole minutes, max 7 days, end > start), pagination math, zod schemas, overlap predicate |
-| Service tests | Services with mocked repositories (no database) | login: valid / wrong password / unknown email; create shift → overlap rejected; past start rejected; ended shift locked; active shift: only end may be shortened |
+| Service tests | Services with mocked repositories (no database) | login: valid / wrong password / unknown email; create shift → overlap rejected; past start rejected; ended shift locked; active shift: only the end may move (earlier or later) |
 | Integration tests | Shift repository + transaction against an in-memory MongoDB replica set | concurrent creates for the same member → exactly one succeeds |
 | Auth unit tests | Middleware with mocked `req`/`res` | missing/invalid/expired token → 401; wrong role → 403 |
 

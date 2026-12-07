@@ -40,7 +40,11 @@ export function assertCanCreate(times: ShiftTimes, now: Date): void {
   }
 }
 
-/** Upcoming: any valid change. Active: only shorten the end. Ended: locked. */
+/**
+ * Upcoming: any valid change.
+ * Active: only the end may move, earlier or later, as long as it stays in the future.
+ * Ended: locked.
+ */
 export function assertCanUpdate(existing: ShiftRecord, next: ShiftChange, now: Date): void {
   switch (getShiftStatus(existing, now)) {
     case ShiftStatus.Ended:
@@ -55,9 +59,6 @@ export function assertCanUpdate(existing: ShiftRecord, next: ShiftChange, now: D
           'SHIFT_IN_PROGRESS',
           'Only the end time of a shift in progress can be changed',
         );
-      }
-      if (next.end > existing.end) {
-        throw new ValidationError('The end of a shift in progress can only be moved earlier');
       }
       if (next.end <= now) {
         throw new ValidationError('The end of a shift in progress must be in the future');

@@ -35,5 +35,8 @@ export default tseslint.config(
 
   { files: ['**/*.mjs'], ...tseslint.configs.disableTypeChecked },
 
+  // Test helpers export render functions next to components
+  { files: ['tests/**'], rules: { 'react-refresh/only-export-components': 'off' } },
+
   prettier,
 );
