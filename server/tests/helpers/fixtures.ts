@@ -25,12 +25,13 @@ export async function createUsers(): Promise<void> {
   );
 }
 
-export async function createTeamMember(name = 'Dana'): Promise<string> {
+export async function createTeamMember(name = 'Dana', { isActive = true } = {}): Promise<string> {
   const member = await TeamMemberModel.create({
     name,
     jobTitle: 'Engineer',
     email: `${name.toLowerCase()}@example.com`,
     phone: '050-0000000',
+    isActive,
   });
   return member._id.toString();
 }

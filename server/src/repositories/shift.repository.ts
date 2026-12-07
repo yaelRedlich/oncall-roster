@@ -1,22 +1,21 @@
 import { subHours } from 'date-fns';
-import type { ClientSession, Types } from 'mongoose';
+import { Types, type ClientSession } from 'mongoose';
 import { MAX_SHIFT_DURATION_HOURS, ShiftScope } from '../constants/shift';
 import { ShiftModel } from '../models/shift.model';
-import type { TeamMember } from '../models/teamMember.model';
 import type { ShiftDto, ShiftRecord, ShiftTimes } from '../types/shift';
+import type { UpcomingShiftsSummary } from '../types/teamMember';
 import { toSkip, type PaginationParams } from '../utils/pagination';
-
-const MEMBER_FIELDS = 'name jobTitle email phone';
-
-type PopulatedMember = Pick<TeamMember, 'name' | 'jobTitle' | 'email' | 'phone'> & {
-  _id: Types.ObjectId;
-};
+import {
+  MEMBER_SUMMARY_FIELDS,
+  toTeamMemberSummary,
+  type TeamMemberSummaryDocument,
+} from './teamMember.repository';
 
 interface PopulatedShift {
   _id: Types.ObjectId;
   start: Date;
   end: Date;
-  memberId: PopulatedMember | null;
+  memberId: TeamMemberSummaryDocument | null;
 }
 
 interface FindPageParams extends PaginationParams {
@@ -45,7 +44,7 @@ function overlapsRangeFilter({ start, end }: ShiftTimes) {
 function findPopulated(filter: object) {
   return ShiftModel.find(filter)
     .sort({ start: 1, _id: 1 })
-    .populate<{ memberId: PopulatedMember | null }>('memberId', MEMBER_FIELDS);
+    .populate<{ memberId: TeamMemberSummaryDocument | null }>('memberId', MEMBER_SUMMARY_FIELDS);
 }
 
 export async function findPage({ scope, memberId, now, ...pagination }: FindPageParams) {
@@ -75,6 +74,48 @@ export async function findActiveAt(time: Date): Promise<ShiftDto[]> {
 export async function findOverlapping(range: ShiftTimes): Promise<ShiftDto[]> {
   const shifts = await findPopulated(overlapsRangeFilter(range)).lean();
   return shifts.map(toShiftDto);
+}
+
+/**
+ * For each member: the next shift (in progress, else earliest upcoming) and how many shifts
+ * have not ended yet. Returns a map keyed by member id; members with no such shift are absent.
+ */
+export async function findUpcomingSummaryByMember(
+  memberIds: string[],
+  now: Date,
+): Promise<Map<string, UpcomingShiftsSummary>> {
+  const summaries = await ShiftModel.aggregate<{
+    _id: Types.ObjectId;
+    shiftId: Types.ObjectId;
+    start: Date;
+    end: Date;
+    count: number;
+  }>([
+    {
+      $match: {
+        memberId: { $in: memberIds.map((id) => new Types.ObjectId(id)) },
+        start: { $gt: startedAfterBound(now) },
+        end: { $gt: now },
+      },
+    },
+    { $sort: { start: 1 } },
+    {
+      $group: {
+        _id: '$memberId',
+        shiftId: { $first: '$_id' },
+        start: { $first: '$start' },
+        end: { $first: '$end' },
+        count: { $sum: 1 },
+      },
+    },
+  ]);
+
+  return new Map(
+    summaries.map(({ _id, shiftId, start, end, count }) => [
+      _id.toString(),
+      { nextShift: { id: shiftId.toString(), start, end }, upcomingShiftCount: count },
+    ]),
+  );
 }
 
 export async function findDtoById(shiftId: string): Promise<ShiftDto | null> {
@@ -133,17 +174,5 @@ export async function deleteById(shiftId: string): Promise<void> {
 
 function toShiftDto({ _id, start, end, memberId: member }: PopulatedShift): ShiftDto {
   if (!member) throw new Error(`Shift ${_id.toString()} references a missing team member`);
-
-  return {
-    id: _id.toString(),
-    start,
-    end,
-    member: {
-      id: member._id.toString(),
-      name: member.name,
-      jobTitle: member.jobTitle,
-      email: member.email,
-      phone: member.phone,
-    },
-  };
+  return { id: _id.toString(), start, end, member: toTeamMemberSummary(member) };
 }

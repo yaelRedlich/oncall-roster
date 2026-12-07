@@ -1,10 +1,4 @@
-export interface TeamMemberSummary {
-  id: string;
-  name: string;
-  jobTitle: string;
-  email: string;
-  phone: string;
-}
+import type { TeamMemberSummary } from './teamMember';
 
 /** A shift as returned to the client. */
 export interface ShiftDto {
