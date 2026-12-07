@@ -1,8 +1,8 @@
 import { Box, Container, Paper, Stack, Tabs } from '@mantine/core';
 import { AppHeader } from '../components/AppHeader';
-import { EmptyState } from '../components/EmptyState';
 import { OnCallNow } from '../features/shifts/components/OnCallNow';
 import { ShiftsTab } from '../features/shifts/components/ShiftsTab';
+import { TeamMembersTab } from '../features/teamMembers/components/TeamMembersTab';
 import { BoardTab, useBoardSearchParams } from './useBoardSearchParams';
 
 export function BoardPage() {
@@ -39,7 +39,7 @@ export function BoardPage() {
                 />
               </Tabs.Panel>
               <Tabs.Panel value={BoardTab.TeamMembers}>
-                <EmptyState message="Team members are added in the next step." />
+                <TeamMembersTab page={board.teamPage} onPageChange={board.setTeamPage} />
               </Tabs.Panel>
             </Tabs>
           </Paper>

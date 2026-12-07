@@ -1,9 +1,10 @@
 import { Box, Button, Center, Group, Loader } from '@mantine/core';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorState } from '../../../components/ErrorState';
 import { PaginationFooter } from '../../../components/PaginationFooter';
 import { PAGE_SIZE } from '../../../constants/pagination';
+import { useClampPage } from '../../../lib/useClampPage';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { useShiftsList } from '../hooks/useShiftsList';
 import { ShiftScope, type Shift } from '../types';
@@ -51,11 +52,7 @@ export function ShiftsTab({
     memberId,
   });
 
-  // A page past the end (e.g. from an old link) moves to the last page.
-  const totalPages = data?.pagination.totalPages ?? 0;
-  useEffect(() => {
-    if (totalPages > 0 && page > totalPages) onPageChange(totalPages);
-  }, [page, totalPages, onPageChange]);
+  useClampPage(page, data?.pagination.totalPages, onPageChange);
 
   function renderContent() {
     if (isPending) {
