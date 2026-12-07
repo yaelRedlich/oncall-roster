@@ -1,3 +1,18 @@
+export interface PaginationParams {
+  page: number;
+  limit: number;
+}
+
+export interface PageInfo extends PaginationParams {
+  total: number;
+  totalPages: number;
+}
+
+export interface Paginated<T> {
+  data: T[];
+  pagination: PageInfo;
+}
+
 export interface DataResponse<T> {
   data: T;
 }

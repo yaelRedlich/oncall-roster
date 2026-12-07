@@ -7,11 +7,16 @@ export interface DateRange {
 
 const TIME_FORMAT = 'HH:mm';
 const DAY_AND_TIME_FORMAT = 'ddd HH:mm';
+const SHORT_DATE_FORMAT = 'ddd, D MMM';
 const LONG_DATE_TIME_FORMAT = 'dddd, D MMMM · HH:mm';
 
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 const HOURS_PER_DAY = 24;
+
+export function formatShortDate(date: Date): string {
+  return dayjs(date).format(SHORT_DATE_FORMAT);
+}
 
 export function formatLongDateTime(date: Date): string {
   return dayjs(date).format(LONG_DATE_TIME_FORMAT);
