@@ -1,6 +1,5 @@
 import { Group, SegmentedControl, Select } from '@mantine/core';
-import { MAX_PAGE_SIZE } from '../../../constants/pagination';
-import { useTeamMembers } from '../../teamMembers/hooks/useTeamMembers';
+import { useTeamMemberOptions } from '../../teamMembers/hooks/useTeamMemberOptions';
 import { ShiftScope } from '../types';
 
 const SCOPE_OPTIONS = [
@@ -21,8 +20,7 @@ export function ShiftFilters({
   onScopeChange,
   onMemberChange,
 }: ShiftFiltersProps) {
-  const { data, isError } = useTeamMembers({ page: 1, limit: MAX_PAGE_SIZE });
-  const memberOptions = data?.data.map(({ id, name }) => ({ value: id, label: name })) ?? [];
+  const { options: memberOptions, isError } = useTeamMemberOptions();
 
   return (
     <Group gap="sm">

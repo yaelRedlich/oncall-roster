@@ -1,12 +1,16 @@
-import { Box, Center, Group, Loader } from '@mantine/core';
-import { useEffect } from 'react';
+import { Box, Button, Center, Group, Loader } from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
+import { useEffect, useState } from 'react';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorState } from '../../../components/ErrorState';
 import { PaginationFooter } from '../../../components/PaginationFooter';
 import { PAGE_SIZE } from '../../../constants/pagination';
+import { useAuth } from '../../auth/hooks/useAuth';
 import { useShiftsList } from '../hooks/useShiftsList';
-import { ShiftScope } from '../types';
+import { ShiftScope, type Shift } from '../types';
+import { DeleteShiftModal } from './DeleteShiftModal';
 import { ShiftFilters } from './ShiftFilters';
+import { ShiftFormModal } from './ShiftFormModal';
 import { ShiftsTable } from './ShiftsTable';
 
 const EMPTY_MESSAGES: Record<ShiftScope, string> = {
@@ -31,6 +35,9 @@ export function ShiftsTab({
   onMemberChange,
   onPageChange,
 }: ShiftsTabProps) {
+  const { isAdmin } = useAuth();
+  const [shiftToDelete, setShiftToDelete] = useState<Shift | null>(null);
+  const [isFormOpen, form] = useDisclosure(false);
   const { data, isPending, isError, error, refetch, isPlaceholderData } = useShiftsList({
     page,
     limit: PAGE_SIZE,
@@ -63,7 +70,7 @@ export function ShiftsTab({
 
     return (
       <Box opacity={isPlaceholderData ? 0.6 : 1}>
-        <ShiftsTable shifts={data.data} />
+        <ShiftsTable shifts={data.data} onDelete={isAdmin ? setShiftToDelete : undefined} />
         <PaginationFooter pageInfo={data.pagination} onPageChange={onPageChange} />
       </Box>
     );
@@ -78,8 +85,11 @@ export function ShiftsTab({
           onScopeChange={onScopeChange}
           onMemberChange={onMemberChange}
         />
+        {isAdmin && <Button onClick={form.open}>Add shift</Button>}
       </Group>
       {renderContent()}
+      <DeleteShiftModal shift={shiftToDelete} onClose={() => setShiftToDelete(null)} />
+      <ShiftFormModal opened={isFormOpen} onClose={form.close} />
     </>
   );
 }

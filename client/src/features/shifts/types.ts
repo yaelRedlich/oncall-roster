@@ -22,6 +22,13 @@ export interface Shift {
   member: TeamMemberSummary;
 }
 
+/** What the form sends to create or update a shift. */
+export interface ShiftInput {
+  memberId: string;
+  start: Date;
+  end: Date;
+}
+
 export interface ShiftListParams {
   page: number;
   limit: number;

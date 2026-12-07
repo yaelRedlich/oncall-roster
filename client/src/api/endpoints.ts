@@ -6,7 +6,7 @@ export const ApiEndpoint = {
     me: '/auth/me',
   },
   shifts: {
-    list: '/shifts',
+    collection: '/shifts',
     current: '/shifts/current',
     range: '/shifts/range',
     byId: (shiftId: string) => `/shifts/${encodeURIComponent(shiftId)}`,

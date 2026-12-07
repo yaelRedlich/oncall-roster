@@ -9,6 +9,9 @@ const TIME_FORMAT = 'HH:mm';
 const DAY_AND_TIME_FORMAT = 'ddd HH:mm';
 const SHORT_DATE_FORMAT = 'ddd, D MMM';
 const LONG_DATE_TIME_FORMAT = 'dddd, D MMMM · HH:mm';
+/** Mantine date inputs pass their value as a local date-time string in this format. */
+const PICKER_VALUE_FORMAT = 'YYYY-MM-DD HH:mm:ss';
+export const PICKER_DISPLAY_FORMAT = 'ddd, D MMM YYYY · HH:mm';
 
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
@@ -53,4 +56,21 @@ export function formatDuration(from: Date, to: Date): string {
 /** Start and end of the local calendar day that contains `date`. */
 export function getLocalDayRange(date: Date): DateRange {
   return { from: dayjs(date).startOf('day').toDate(), to: dayjs(date).endOf('day').toDate() };
+}
+
+export function toPickerValue(date: Date): string {
+  return dayjs(date).format(PICKER_VALUE_FORMAT);
+}
+
+export function fromPickerValue(value: string): Date {
+  return dayjs(value).toDate();
+}
+
+/** The next full hour: 14:20 → 15:00. */
+export function getNextWholeHour(date: Date): Date {
+  return dayjs(date).add(1, 'hour').startOf('hour').toDate();
+}
+
+export function addHours(date: Date, hours: number): Date {
+  return dayjs(date).add(hours, 'hour').toDate();
 }
