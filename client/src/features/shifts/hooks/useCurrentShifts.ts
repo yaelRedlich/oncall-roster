@@ -5,6 +5,6 @@ import { shiftKeys } from '../queryKeys';
 export function useCurrentShifts() {
   return useQuery({
     queryKey: shiftKeys.current(),
-    queryFn: fetchCurrentShifts,
+    queryFn: ({ signal }) => fetchCurrentShifts(signal),
   });
 }

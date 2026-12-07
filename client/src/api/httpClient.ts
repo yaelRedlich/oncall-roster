@@ -18,19 +18,30 @@ export class ApiError extends Error {
   }
 }
 
+/** Error codes created by the client itself; every other code comes from the server. */
+export const ClientErrorCode = {
+  Network: 'NETWORK_ERROR',
+  Timeout: 'TIMEOUT',
+  Unknown: 'UNKNOWN_ERROR',
+} as const;
+
 type QueryValue = string | number | undefined;
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
   query?: Record<string, QueryValue>;
+  /** Cancels the request, e.g. the signal TanStack Query passes when a query is no longer needed. */
+  signal?: AbortSignal;
 }
 
 const API_PREFIX = '/api';
+const REQUEST_TIMEOUT_MS = 15_000;
 
 export async function httpClient<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, query } = options;
+  const { method = 'GET', body, query, signal } = options;
   const hasBody = body !== undefined;
+  const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 
   let response: Response;
   try {
@@ -39,9 +50,10 @@ export async function httpClient<T>(path: string, options: RequestOptions = {}):
       credentials: 'include',
       headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
       body: hasBody ? JSON.stringify(body) : undefined,
+      signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
     });
-  } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server. Please try again.');
+  } catch (error) {
+    throw toRequestFailure(error, signal, timeoutSignal);
   }
 
   if (response.status === 204) return undefined as T;
@@ -60,11 +72,28 @@ function buildUrl(path: string, query?: Record<string, QueryValue>): string {
   return `${API_PREFIX}${path}${queryString ? `?${queryString}` : ''}`;
 }
 
+/** A request cancelled by the caller is rethrown as is; a timeout or network failure becomes an ApiError. */
+function toRequestFailure(
+  error: unknown,
+  signal: AbortSignal | undefined,
+  timeoutSignal: AbortSignal,
+): unknown {
+  if (signal?.aborted) return error;
+  if (timeoutSignal.aborted) {
+    return new ApiError(
+      0,
+      ClientErrorCode.Timeout,
+      'The server took too long to respond. Please try again.',
+    );
+  }
+  return new ApiError(0, ClientErrorCode.Network, 'Cannot reach the server. Please try again.');
+}
+
 function toApiError(status: number, data: unknown): ApiError {
   const error = isErrorBody(data) ? data.error : undefined;
   return new ApiError(
     status,
-    error?.code ?? 'UNKNOWN_ERROR',
+    error?.code ?? ClientErrorCode.Unknown,
     error?.message ?? 'Something went wrong. Please try again.',
     error?.details,
   );

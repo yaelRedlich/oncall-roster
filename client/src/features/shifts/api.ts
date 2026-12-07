@@ -8,14 +8,20 @@ type ShiftResponse = WithIsoTimes<Shift>;
 
 const toShift = (shift: ShiftResponse): Shift => parseIsoTimes<Shift>(shift);
 
-export async function fetchCurrentShifts(): Promise<Shift[]> {
-  const { data } = await httpClient<DataResponse<ShiftResponse[]>>(ApiEndpoint.shifts.current);
+export async function fetchCurrentShifts(signal?: AbortSignal): Promise<Shift[]> {
+  const { data } = await httpClient<DataResponse<ShiftResponse[]>>(ApiEndpoint.shifts.current, {
+    signal,
+  });
   return data.map(toShift);
 }
 
-export async function fetchShiftsInRange({ from, to }: DateRange): Promise<Shift[]> {
+export async function fetchShiftsInRange(
+  { from, to }: DateRange,
+  signal?: AbortSignal,
+): Promise<Shift[]> {
   const { data } = await httpClient<DataResponse<ShiftResponse[]>>(ApiEndpoint.shifts.range, {
     query: { from: from.toISOString(), to: to.toISOString() },
+    signal,
   });
   return data.map(toShift);
 }

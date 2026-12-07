@@ -10,6 +10,6 @@ export function useTodayShifts() {
 
   return useQuery({
     queryKey: shiftKeys.range(today),
-    queryFn: () => fetchShiftsInRange(today),
+    queryFn: ({ signal }) => fetchShiftsInRange(today, signal),
   });
 }
